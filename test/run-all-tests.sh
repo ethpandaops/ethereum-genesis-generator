@@ -71,7 +71,9 @@ echo ""
 echo "=== Test Case 5: FRAMES_ENABLED (Heze off on CL, bogota active on EL) ==="
 echo "Expected: config.yaml HEZE_FORK_EPOCH: 18446744073709551615,"
 echo "          genesis.json has a non-null bogotaTime, the EIP-8141 expiry verifier,"
-echo "          the EIP-8250 nonce manager, the EIP-8272 recent root contract"
+echo "          the EIP-8250 nonce manager, the EIP-8272 recent root contract,"
+echo "          the EIP-8148 sweep threshold contract,"
+echo "          both EIP-8483 PQ registration contracts"
 echo "          and the 28 EIP-8253 accounts in config.zeroNonceStorageAccounts"
 rm -rf output/metadata output/parsed
 docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case5-frames-enabled.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
@@ -81,6 +83,10 @@ jq -c '{bogotaTime: .config.bogotaTime}' output/metadata/genesis.json
 jq -c '{expiryVerifier: .alloc["0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf"]}' output/metadata/genesis.json
 jq -c '{nonceManager: .alloc["0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7"]}' output/metadata/genesis.json
 jq -c '{recentRoot: .alloc["0x8272D9679689Ea2f307140CdF9002D27dC00Ffff"]}' output/metadata/genesis.json
+jq -c '{sweepThreshold: .alloc["0x00003560fC19181eD4576a690F3e63271f008148"] | {nonce, storage}}' output/metadata/genesis.json
+for addr in 0xCA09BD4a522F1615713E3C058Af6608E67b9c070 0x0652732DDF15bEbF61EFAE85ee97a08171f05f37; do
+    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' output/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
+done
 assert_eq "zeroNonceStorageAccounts" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
 echo ""
 
@@ -94,13 +100,14 @@ assert_eq "GAS_LIMIT_SCHEDULE" "$(grep -A4 '^GAS_LIMIT_SCHEDULE:' $out/metadata/
 rm -rf "$out"
 echo ""
 
-echo "=== Test Case 7: SLOT_DURATION_MS override, Heze not scheduled (mainnet) ==="
+echo "=== Test Case 7: SLOT_DURATION_MS override (mainnet) ==="
 echo "Expected: fork times use 6s slots"
 out=$(fresh_output case7)
 docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case7-slot-duration-override.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
 assert_eq "SLOT_DURATION_MS" "$(grep '^SLOT_DURATION_MS:' $out/metadata/config.yaml)" "SLOT_DURATION_MS: 6000"
 assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' $out/metadata/genesis.json)" "12308"
+assert_eq "EIP-8483 contracts off by default" "$(jq -r '.alloc | has("0xCA09BD4a522F1615713E3C058Af6608E67b9c070") or has("0x0652732DDF15bEbF61EFAE85ee97a08171f05f37")' $out/metadata/genesis.json)" "false"
 rm -rf "$out"
 echo ""
 
