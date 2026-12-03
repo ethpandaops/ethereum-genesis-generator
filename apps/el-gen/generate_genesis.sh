@@ -487,6 +487,11 @@ genesis_add_system_contracts() {
             genesis_add_json $tmp_dir/genesis.json '.config.zeroNonceStorageAccounts = '"$(jq -c 'keys_unsorted' /apps/el-gen/eip8253-prestate.json)"
         fi
     fi
+
+    if [ "$DEPLOY_EIP8483_CONTRACTS" == "true" ]; then
+        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
+        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+    fi
 }
 
 # Deploys well-known, chain-agnostic contracts that are expected at the same
