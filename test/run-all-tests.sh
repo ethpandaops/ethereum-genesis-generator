@@ -118,6 +118,7 @@ docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case8-pq-genesis.e
 echo "Result:"
 assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' $out/metadata/config.yaml)" "PQ_FORK_EPOCH: 0"
 assert_eq "AGGREGATOR_DELAY_BPS" "$(grep '^AGGREGATOR_DELAY_BPS:' $out/metadata/config.yaml)" "AGGREGATOR_DELAY_BPS: 500"
+assert_eq "X_COMMITTEE_COUNTS" "$(grep '^X_COMMITTEE_COUNTS:' $out/metadata/config.yaml)" "X_COMMITTEE_COUNTS: []"
 assert_eq "AGGREGATE_DUE_BPS_PQ" "$(grep '^AGGREGATE_DUE_BPS_PQ:' $out/metadata/config.yaml)" "AGGREGATE_DUE_BPS_PQ: 6000"
 assert_eq "current fork version" "$(jq -r '.fork.current_version' $out/parsed/parsedConsensusGenesis.json)" "0xe0000000"
 assert_eq "validators" "$(jq -r '.validators | length' $out/parsed/parsedConsensusGenesis.json)" "4"
