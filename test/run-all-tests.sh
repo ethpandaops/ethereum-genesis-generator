@@ -111,6 +111,23 @@ assert_eq "EIP-8483 contracts off by default" "$(jq -r '.alloc | has("0xCA09BD4a
 rm -rf "$out"
 echo ""
 
+echo "=== Test Case 8: pq fork at genesis ==="
+echo "Expected: genesis validators are keyed by leanXMSS public keys, inert request contracts in the execution genesis"
+out=$(fresh_output case8)
+docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case8-pq-genesis.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' $out/metadata/config.yaml)" "PQ_FORK_EPOCH: 0"
+assert_eq "AGGREGATOR_DELAY_BPS" "$(grep '^AGGREGATOR_DELAY_BPS:' $out/metadata/config.yaml)" "AGGREGATOR_DELAY_BPS: 500"
+assert_eq "X_COMMITTEE_COUNTS" "$(grep '^X_COMMITTEE_COUNTS:' $out/metadata/config.yaml)" "X_COMMITTEE_COUNTS: []"
+assert_eq "AGGREGATE_DUE_BPS_PQ" "$(grep '^AGGREGATE_DUE_BPS_PQ:' $out/metadata/config.yaml)" "AGGREGATE_DUE_BPS_PQ: 6000"
+assert_eq "current fork version" "$(jq -r '.fork.current_version' $out/parsed/parsedConsensusGenesis.json)" "0xe0000000"
+assert_eq "validators" "$(jq -r '.validators | length' $out/parsed/parsedConsensusGenesis.json)" "4"
+assert_eq "first leanXMSS public key" "$(jq -r '.validators[0].pubkey' $out/parsed/parsedConsensusGenesis.json)" "0x47c3ead7761e67711ce058e10b103f1615bd19f46f3ef32573e7a076565e026f"
+assert_eq "first VRF root" "$(jq -r '.validators[0].vrf_root' $out/parsed/parsedConsensusGenesis.json)" "0x9c016fdc19b59d5ada2e8a54825d6b4b29cd03da1923f0f3ceba76e3a2729fbc"
+assert_eq "sync committee" "$(jq -r 'has("current_sync_committee")' $out/parsed/parsedConsensusGenesis.json)" "false"
+assert_eq "request contract code" "$(jq -r '[.alloc | to_entries[] | select((.key | ascii_downcase) as $a | ["0x00000961ef480eb55e80d19ad83579a64c007002", "0x0000bbddc7ce488642fb579f8b00f3a590007251", "0x0000bff46984e3725691fa540a8c7589300d8282", "0x000064d678505ad48f8ccb093bc65613800e8282"] | index($a)) | .value.code] | unique | join(",")' $out/metadata/genesis.json)" "0x00"
+rm -rf "$out"
+echo ""
 echo "================================"
 echo "✅ All tests complete!"
 echo "================================"
