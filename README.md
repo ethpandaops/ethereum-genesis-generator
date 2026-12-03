@@ -59,7 +59,7 @@ Variable | Description
 --- | ---
 `PQ_FORK_EPOCH` | Set to `0` to start the network on the `pq` fork. Default: disabled.
 `PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xe0000000`.
-`X_COMMITTEE_COUNTS` | Comma separated committee counts per slot, e.g. `16,8,4,2,1`, written to the CL config as a list. Each entry is held for eight epochs before the next one applies. The genesis state generator refuses a list the validator count cannot support. Default: empty, which keeps the static committee count.
+`X_COMMITTEE_COUNTS` | Comma separated committee counts per slot, e.g. `16,8,4,2,1`, written to the CL config as a list. Each entry is held for eight epochs before the next one applies. The genesis state generator refuses a list the validator count cannot support. Default: empty (`[]`), the consensus spec default, which keeps the static committee count.
 `XMSS_PUBKEY_URL` | Base URL holding `<mnemonic fingerprint>-<chain id>-<validator\|builder>.bin` files of precomputed leanXMSS public keys and VRF roots (64 bytes per key index). Only the needed range is fetched; missing keys are derived.
 `XMSS_PUBKEY_CACHE` | Directory with the same file layout, read before the URL and updated with newly fetched or derived keys.
 `CL_ADDITIONAL_VALIDATORS` | Keys are derived for mnemonic validators only. Each line of this file must carry its own keys in two extra columns, `<pubkey>:<withdrawal credentials>:[<balance>]:<xmss pubkey>:<vrf root>`; generation fails for a validator without them.
