@@ -84,7 +84,7 @@ jq -c '{expiryVerifier: .alloc["0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf"]}' o
 jq -c '{nonceManager: .alloc["0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7"]}' output/metadata/genesis.json
 jq -c '{recentRoot: .alloc["0x8272D9679689Ea2f307140CdF9002D27dC00Ffff"]}' output/metadata/genesis.json
 jq -c '{sweepThreshold: .alloc["0x00003560fC19181eD4576a690F3e63271f008148"] | {nonce, storage}}' output/metadata/genesis.json
-for addr in 0xE03FcFF8c121655E741e147d0349548f7C691D4c 0xBe0C814e647Ee506AAF4B86a3a361BAE422771a7; do
+for addr in 0x59f7DE8a28b05Eb739c2b689d40FBDF4C9b40Dd6 0x64b4506577Ba5B24DF1214C39da7B4e5CC355e89; do
     assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' output/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
 done
 assert_eq "zeroNonceStorageAccounts" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
@@ -107,7 +107,7 @@ docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case7-slot-duratio
 echo "Result:"
 assert_eq "SLOT_DURATION_MS" "$(grep '^SLOT_DURATION_MS:' $out/metadata/config.yaml)" "SLOT_DURATION_MS: 6000"
 assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' $out/metadata/genesis.json)" "12308"
-assert_eq "EIP-8483 contracts off by default" "$(jq -r '.alloc | has("0xE03FcFF8c121655E741e147d0349548f7C691D4c") or has("0xBe0C814e647Ee506AAF4B86a3a361BAE422771a7")' $out/metadata/genesis.json)" "false"
+assert_eq "EIP-8483 contracts off by default" "$(jq -r '.alloc | has("0x59f7DE8a28b05Eb739c2b689d40FBDF4C9b40Dd6") or has("0x64b4506577Ba5B24DF1214C39da7B4e5CC355e89")' $out/metadata/genesis.json)" "false"
 rm -rf "$out"
 echo ""
 
