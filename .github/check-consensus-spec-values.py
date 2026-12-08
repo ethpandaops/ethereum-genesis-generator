@@ -37,7 +37,6 @@ EXCLUDED_FIELDS = {
     "EIP7928_FORK_VERSION",
     "EIP8321_FORK_VERSION",
     "EIP8198_FORK_VERSION",
-    "EIP8483_FORK_VERSION",
     # Fork activation epochs - testnets activate all forks at epoch 0
     "ALTAIR_FORK_EPOCH",
     "BELLATRIX_FORK_EPOCH",
@@ -51,7 +50,6 @@ EXCLUDED_FIELDS = {
     "EIP7928_FORK_EPOCH",
     "EIP8321_FORK_EPOCH",
     "EIP8198_FORK_EPOCH",
-    "EIP8483_FORK_EPOCH",
     "SLOT_DURATION_MS_EIP8198",
     "MIN_BLOB_DATA_RETENTION_MS",
     # Deposit contract - testnet-configurable

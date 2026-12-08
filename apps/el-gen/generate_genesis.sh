@@ -486,9 +486,6 @@ genesis_add_system_contracts() {
             # EIP-8253 takes the accounts to bump from chain config
             genesis_add_json $tmp_dir/genesis.json '.config.zeroNonceStorageAccounts = '"$(jq -c 'keys_unsorted' /apps/el-gen/eip8253-prestate.json)"
         fi
-    fi
-
-    if [ ! "$HEZE_FORK_EPOCH" == "18446744073709551615" ] || [ ! "$EIP8483_FORK_EPOCH" == "18446744073709551615" ]; then
         if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"

@@ -112,10 +112,12 @@ rm -rf "$out"
 echo ""
 
 echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and honors opt-out) ==="
-eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$(dirname "$0")/../apps/el-gen/system-contracts.yaml")
+eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
+assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
 out=$(fresh_output case8)
 docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case8-heze-eip8483.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' $out/metadata/config.yaml)" "HEZE_FORK_EPOCH: 1"
+assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' $out/metadata/config.yaml || true)" "0"
 assert_eq "bogotaTime set" "$(jq -r '.config.bogotaTime != null' $out/metadata/genesis.json)" "true"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' $out/metadata/genesis.json)" "true"
@@ -124,6 +126,8 @@ rm -rf "$out"
 
 out=$(fresh_output case8-opt-out)
 docker run -u 1000:1000 --rm -e DEPLOY_EIP8483_CONTRACTS=false -v $out:/data -v $PWD/test-cases/case8-heze-eip8483.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+assert_eq "bogotaTime set on opt-out" "$(jq -r '.config.bogotaTime != null' $out/metadata/genesis.json)" "true"
+assert_eq "EIP-8141 still deployed on EIP-8483 opt-out" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' $out/metadata/genesis.json)" "true"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr skipped when DEPLOY_EIP8483_CONTRACTS=false" "$(jq -r --arg a "$addr" '.alloc | has($a)' $out/metadata/genesis.json)" "false"
 done
