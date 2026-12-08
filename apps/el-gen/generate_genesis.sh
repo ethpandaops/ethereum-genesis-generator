@@ -488,9 +488,11 @@ genesis_add_system_contracts() {
         fi
     fi
 
-    if [ "$DEPLOY_EIP8483_CONTRACTS" == "true" ]; then
-        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
-        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+    if [ ! "$HEZE_FORK_EPOCH" == "18446744073709551615" ] || [ ! "$EIP8483_FORK_EPOCH" == "18446744073709551615" ]; then
+        if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+        fi
     fi
 }
 
@@ -694,7 +696,7 @@ genesis_add_gloas() {
 }
 
 # Adds Bogota (Heze) fork properties to genesis files
-# Enabled EIPs: 7805, 8141
+# Enabled EIPs: 7851, 8141, 8151, 8483
 # Args:
 #   $1: Temporary directory containing genesis files
 genesis_add_heze() {
