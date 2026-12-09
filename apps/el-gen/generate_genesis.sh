@@ -481,11 +481,13 @@ genesis_add_system_contracts() {
         if system_contracts_enabled DEPLOY_EIP8141_CONTRACTS EIP-8141; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8141_expiry_verifier "EIP-8141 expiry verifier"
         fi
-        if [ "${FRAMES_ENABLED:-false}" == "true" ]; then
-            echo -e "  skipping EIP-8483 contracts (FRAMES_ENABLED=true disables CL Heze)"
-        elif system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
-            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
-            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+        if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
+            if [ "${FRAMES_ENABLED:-false}" == "true" ]; then
+                echo -e "  skipping EIP-8483 contracts (FRAMES_ENABLED=true disables CL Heze)"
+            else
+                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
+                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+            fi
         fi
     fi
 }

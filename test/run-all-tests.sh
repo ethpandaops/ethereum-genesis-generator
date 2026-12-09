@@ -86,6 +86,14 @@ assert_eq "EIP-8141 expiry verifier deployed with FRAMES_ENABLED=true" "$(jq -r 
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr absent with FRAMES_ENABLED=true" "$(jq -r --arg a "$addr" '.alloc | has($a)' output/metadata/genesis.json)" "false"
 done
+out=$(fresh_output case5-bad-bool)
+if docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=TRUE -v "$out:/data" -v "$PWD/test-cases/case5-frames-enabled.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
+    echo "❌ invalid DEPLOY_EIP8483_CONTRACTS=TRUE with FRAMES_ENABLED=true should have failed"
+    rm -rf "$out"
+    exit 1
+fi
+echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected with FRAMES_ENABLED=true"
+rm -rf "$out"
 echo ""
 
 echo "=== Test Case 6: GAS_LIMIT_SCHEDULE with a genesis entry (unsorted input) ==="
