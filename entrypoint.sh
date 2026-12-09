@@ -20,6 +20,13 @@ then
     source /config/values.env
 fi
 
+if [ "$HEZE_FORK_EPOCH" != "18446744073709551615" ]; then
+    if [ "$GLOAS_FORK_EPOCH" == "18446744073709551615" ] || [ "$HEZE_FORK_EPOCH" -lt "$GLOAS_FORK_EPOCH" ]; then
+        echo "ERROR: HEZE_FORK_EPOCH ($HEZE_FORK_EPOCH) requires GLOAS_FORK_EPOCH ($GLOAS_FORK_EPOCH) to be scheduled at or before Heze" >&2
+        exit 1
+    fi
+fi
+
 SERVER_ENABLED="${SERVER_ENABLED:-false}"
 SERVER_PORT="${SERVER_PORT:-8000}"
 

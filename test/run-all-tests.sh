@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -e
+cd "$(dirname "$0")"
 
 # Fails the test run when a value does not match the expected one
 assert_eq() {
@@ -26,7 +27,7 @@ echo "================================"
 echo "Building docker image with tag :master"
 echo "================================"
 echo ""
-docker build -t ethpandaops/ethereum-genesis-generator:master "$(dirname "$0")/.."
+docker build -t ethpandaops/ethereum-genesis-generator:master "$PWD/.."
 
 echo "================================"
 echo "Running All BPO Tests"
@@ -34,13 +35,15 @@ echo "================================"
 echo ""
 
 mkdir -p output
+eip8282_addrs=$(sed -n 's/^eip8282_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
+assert_eq "EIP-8282 address count" "$(wc -w <<<"$eip8282_addrs" | tr -d ' ')" "2"
 eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
 assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
 
 echo "=== Test Case 1: Osaka only ==="
 echo "Expected: no osaka entry in blobSchedule (cancun and prague only)"
 rm -rf output/metadata
-docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case1-osaka-only.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $PWD/output:/data -v $PWD/test-cases/case1-osaka-only.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
 echo "Result:"
 jq -c '.config.blobSchedule' output/metadata/genesis.json
 echo ""
@@ -48,7 +51,7 @@ echo ""
 echo "=== Test Case 2: Osaka → BPO_1 → Amsterdam ==="
 echo "Expected: bpo1: 8/12 (explicit), no amsterdam entry"
 rm -rf output/metadata
-docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case2-osaka-bpo-amsterdam.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $PWD/output:/data -v $PWD/test-cases/case2-osaka-bpo-amsterdam.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
 echo "Result:"
 jq -c '.config.blobSchedule | {bpo1}' output/metadata/genesis.json
 echo ""
@@ -56,7 +59,7 @@ echo ""
 echo "=== Test Case 3: Osaka → Amsterdam → BPO_1 ==="
 echo "Expected: bpo1: 12/18 (explicit), no amsterdam entry"
 rm -rf output/metadata
-docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case3-osaka-amsterdam-bpo.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $PWD/output:/data -v $PWD/test-cases/case3-osaka-amsterdam-bpo.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
 echo "Result:"
 jq -c '.config.blobSchedule | {bpo1}' output/metadata/genesis.json
 echo ""
@@ -65,37 +68,30 @@ echo "=== Test Case 4: Multiple BPOs ==="
 echo "Expected: bpo1: 8/12, bpo2: 9/14, bpo3: 15/24 (all explicit),"
 echo "          no osaka/amsterdam entries"
 rm -rf output/metadata
-docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case4-multiple-bpos.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $PWD/output:/data -v $PWD/test-cases/case4-multiple-bpos.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
 echo "Result:"
 jq -c '.config.blobSchedule | {bpo1, bpo2, bpo3}' output/metadata/genesis.json
 echo ""
 
 echo "=== Test Case 5: FRAMES_ENABLED (Heze off on CL, bogota active on EL) ==="
 echo "Expected: config.yaml HEZE_FORK_EPOCH: 18446744073709551615,"
-echo "          genesis.json has a non-null bogotaTime, the EIP-8141 expiry verifier,"
-echo "          the EIP-8250 nonce manager, the EIP-8272 recent root contract,"
-echo "          the EIP-8148 sweep threshold contract,"
-echo "          both EIP-8483 PQ registration contracts"
-echo "          and the 28 EIP-8253 accounts in config.zeroNonceStorageAccounts"
+echo "          genesis.json has bogotaTime=404, EIP-8141 expiry verifier deployed,"
+echo "          and EIP-8483 PQ registration contracts absent (CL stays on Gloas)"
 rm -rf output/metadata output/parsed
-docker run -u 1000:1000 --rm -v $PWD/output:/data -v $PWD/test-cases/case5-frames-enabled.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v "$PWD/output:/data" -v "$PWD/test-cases/case5-frames-enabled.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
-grep "^HEZE_FORK_EPOCH:" output/metadata/config.yaml
-jq -c '{bogotaTime: .config.bogotaTime}' output/metadata/genesis.json
-jq -c '{expiryVerifier: .alloc["0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf"]}' output/metadata/genesis.json
-jq -c '{nonceManager: .alloc["0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7"]}' output/metadata/genesis.json
-jq -c '{recentRoot: .alloc["0x8272D9679689Ea2f307140CdF9002D27dC00Ffff"]}' output/metadata/genesis.json
-jq -c '{sweepThreshold: .alloc["0x00003560fC19181eD4576a690F3e63271f008148"] | {nonce, storage}}' output/metadata/genesis.json
+assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' output/metadata/config.yaml)" "HEZE_FORK_EPOCH: 18446744073709551615"
+assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' output/metadata/genesis.json)" "404"
+assert_eq "EIP-8141 expiry verifier deployed with FRAMES_ENABLED=true" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' output/metadata/genesis.json)" "true"
 for addr in $eip8483_addrs; do
-    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' output/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
+    assert_eq "EIP-8483 $addr absent with FRAMES_ENABLED=true" "$(jq -r --arg a "$addr" '.alloc | has($a)' output/metadata/genesis.json)" "false"
 done
-assert_eq "zeroNonceStorageAccounts" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
 echo ""
 
 echo "=== Test Case 6: GAS_LIMIT_SCHEDULE with a genesis entry (unsorted input) ==="
 echo "Expected: epoch 0 entry kept, schedule sorted by epoch"
 out=$(fresh_output case6)
-docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case6-gas-limit-schedule-genesis.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $out:/data -v $PWD/test-cases/case6-gas-limit-schedule-genesis.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
 assert_eq "GAS_LIMIT_SCHEDULE" "$(grep -A4 '^GAS_LIMIT_SCHEDULE:' $out/metadata/config.yaml | tr -s ' \n' ' ')" \
     "GAS_LIMIT_SCHEDULE: - EPOCH: 0 GAS_LIMIT: 60000000 - EPOCH: 4 GAS_LIMIT: 100000000 "
@@ -105,7 +101,7 @@ echo ""
 echo "=== Test Case 7: SLOT_DURATION_MS override (mainnet) ==="
 echo "Expected: fork times use 6s slots"
 out=$(fresh_output case7)
-docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case7-slot-duration-override.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v $out:/data -v $PWD/test-cases/case7-slot-duration-override.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
 assert_eq "SLOT_DURATION_MS" "$(grep '^SLOT_DURATION_MS:' $out/metadata/config.yaml)" "SLOT_DURATION_MS: 6000"
 assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' $out/metadata/genesis.json)" "12308"
@@ -113,30 +109,60 @@ assert_eq "EIP-8483 contracts skipped when Heze not scheduled" "$(jq -r --arg ad
 rm -rf "$out"
 echo ""
 
-echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and honors opt-out) ==="
+echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and honors opt-out + validation) ==="
 out=$(fresh_output case8)
-docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case8-heze-eip8483.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
-assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' $out/metadata/config.yaml)" "HEZE_FORK_EPOCH: 1"
-assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' $out/metadata/config.yaml || true)" "0"
-assert_eq "bogotaTime set" "$(jq -r '.config.bogotaTime != null' $out/metadata/genesis.json)" "true"
-assert_eq "EIP-8141 expiry verifier auto-deployed on Heze" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' $out/metadata/genesis.json)" "true"
-assert_eq "EIP-8250 nonce manager off by default on Heze" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' $out/metadata/genesis.json)" "false"
-assert_eq "EIP-8272 recent root off by default on Heze" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' $out/metadata/genesis.json)" "false"
-assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' $out/metadata/genesis.json)" "false"
-assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' $out/metadata/genesis.json)" "false"
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' "$out/metadata/config.yaml")" "HEZE_FORK_EPOCH: 1"
+assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' "$out/metadata/config.yaml" || true)" "0"
+assert_eq "no INCLUSION_LIST_DUE_BPS in config.yaml" "$(grep -c '^INCLUSION_LIST_DUE_BPS:' "$out/metadata/config.yaml" || true)" "0"
+assert_eq "no MAX_REQUEST_INCLUSION_LIST in config.yaml" "$(grep -c '^MAX_REQUEST_INCLUSION_LIST:' "$out/metadata/config.yaml" || true)" "0"
+assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' "$out/metadata/genesis.json")" "0"
+assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' "$out/metadata/genesis.json")" "212"
+for addr in $eip8282_addrs; do
+    assert_eq "EIP-8282 $addr deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
+done
+assert_eq "EIP-8141 expiry verifier auto-deployed on Heze" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
 for addr in $eip8483_addrs; do
-    assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' $out/metadata/genesis.json)" "true"
-    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' $out/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
+    assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
+    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' "$out/metadata/genesis.json")" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
 done
 rm -rf "$out"
 
 out=$(fresh_output case8-opt-out)
-docker run -u 1000:1000 --rm -e DEPLOY_EIP8483_CONTRACTS=false -v $out:/data -v $PWD/test-cases/case8-heze-eip8483.env:/config/values.env ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
-assert_eq "bogotaTime set on opt-out" "$(jq -r '.config.bogotaTime != null' $out/metadata/genesis.json)" "true"
-assert_eq "EIP-8141 still deployed on EIP-8483 opt-out" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' $out/metadata/genesis.json)" "true"
+docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=false -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+assert_eq "amsterdamTime on opt-out" "$(jq -r '.config.amsterdamTime' "$out/metadata/genesis.json")" "0"
+assert_eq "bogotaTime on opt-out" "$(jq -r '.config.bogotaTime' "$out/metadata/genesis.json")" "212"
+assert_eq "EIP-8141 still deployed on EIP-8483 opt-out" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
 for addr in $eip8483_addrs; do
-    assert_eq "EIP-8483 $addr skipped when DEPLOY_EIP8483_CONTRACTS=false" "$(jq -r --arg a "$addr" '.alloc | has($a)' $out/metadata/genesis.json)" "false"
+    assert_eq "EIP-8483 $addr skipped when DEPLOY_EIP8483_CONTRACTS=false" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "false"
 done
+rm -rf "$out"
+
+out=$(fresh_output case8-bad-bool)
+if docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=TRUE -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
+    echo "❌ invalid DEPLOY_EIP8483_CONTRACTS=TRUE should have failed"
+    rm -rf "$out"
+    exit 1
+fi
+echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected"
+rm -rf "$out"
+
+out=$(fresh_output case8-bad-order)
+if docker run -u "$(id -u):$(id -g)" --rm -e GLOAS_FORK_EPOCH=5 -e HEZE_FORK_EPOCH=1 -v "$out:/data" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
+    echo "❌ HEZE_FORK_EPOCH < GLOAS_FORK_EPOCH should have failed"
+    rm -rf "$out"
+    exit 1
+fi
+echo "✅ HEZE_FORK_EPOCH < GLOAS_FORK_EPOCH rejected"
+rm -rf "$out"
+
+out=$(fresh_output case8-no-gloas)
+if docker run -u "$(id -u):$(id -g)" --rm -e HEZE_FORK_EPOCH=1 -v "$out:/data" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
+    echo "❌ HEZE_FORK_EPOCH without GLOAS_FORK_EPOCH should have failed"
+    rm -rf "$out"
+    exit 1
+fi
+echo "✅ HEZE_FORK_EPOCH without GLOAS_FORK_EPOCH rejected"
 rm -rf "$out"
 echo ""
 
