@@ -34,6 +34,8 @@ echo "================================"
 echo ""
 
 mkdir -p output
+eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
+assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
 
 echo "=== Test Case 1: Osaka only ==="
 echo "Expected: no osaka entry in blobSchedule (cancun and prague only)"
@@ -84,7 +86,7 @@ jq -c '{expiryVerifier: .alloc["0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf"]}' o
 jq -c '{nonceManager: .alloc["0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7"]}' output/metadata/genesis.json
 jq -c '{recentRoot: .alloc["0x8272D9679689Ea2f307140CdF9002D27dC00Ffff"]}' output/metadata/genesis.json
 jq -c '{sweepThreshold: .alloc["0x00003560fC19181eD4576a690F3e63271f008148"] | {nonce, storage}}' output/metadata/genesis.json
-for addr in 0xCA09BD4a522F1615713E3C058Af6608E67b9c070 0x0652732DDF15bEbF61EFAE85ee97a08171f05f37; do
+for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' output/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
 done
 assert_eq "zeroNonceStorageAccounts" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
@@ -107,20 +109,24 @@ docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case7-slot-duratio
 echo "Result:"
 assert_eq "SLOT_DURATION_MS" "$(grep '^SLOT_DURATION_MS:' $out/metadata/config.yaml)" "SLOT_DURATION_MS: 6000"
 assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' $out/metadata/genesis.json)" "12308"
-assert_eq "EIP-8483 contracts off by default" "$(jq -r '.alloc | has("0xCA09BD4a522F1615713E3C058Af6608E67b9c070") or has("0x0652732DDF15bEbF61EFAE85ee97a08171f05f37")' $out/metadata/genesis.json)" "false"
+assert_eq "EIP-8483 contracts skipped when Heze not scheduled" "$(jq -r --arg addrs "$eip8483_addrs" '.alloc as $alloc | any($addrs | split("\n")[] | select(length > 0); . as $a | $alloc | has($a))' $out/metadata/genesis.json)" "false"
 rm -rf "$out"
 echo ""
 
 echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and honors opt-out) ==="
-eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
-assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
 out=$(fresh_output case8)
 docker run -u 1000:1000 --rm -v $out:/data -v $PWD/test-cases/case8-heze-eip8483.env:/config/values.env ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' $out/metadata/config.yaml)" "HEZE_FORK_EPOCH: 1"
 assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' $out/metadata/config.yaml || true)" "0"
 assert_eq "bogotaTime set" "$(jq -r '.config.bogotaTime != null' $out/metadata/genesis.json)" "true"
+assert_eq "EIP-8141 expiry verifier auto-deployed on Heze" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' $out/metadata/genesis.json)" "true"
+assert_eq "EIP-8250 nonce manager off by default on Heze" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' $out/metadata/genesis.json)" "false"
+assert_eq "EIP-8272 recent root off by default on Heze" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' $out/metadata/genesis.json)" "false"
+assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' $out/metadata/genesis.json)" "false"
+assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' $out/metadata/genesis.json)" "false"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' $out/metadata/genesis.json)" "true"
+    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' $out/metadata/genesis.json)" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
 done
 rm -rf "$out"
 
