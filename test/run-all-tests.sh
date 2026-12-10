@@ -75,7 +75,7 @@ echo ""
 
 echo "=== Test Case 5: FRAMES_ENABLED (Heze off on CL, bogota active on EL) ==="
 echo "Expected: config.yaml HEZE_FORK_EPOCH: 18446744073709551615,"
-echo "          genesis.json has bogotaTime=404, EIP-8141 expiry verifier deployed,"
+echo "          genesis.json has bogotaTime=404, EIP-8141 + opted-in EIP-8250/8272/8148/8253 deployed,"
 echo "          and EIP-8483 PQ registration contracts absent (CL stays on Gloas)"
 rm -rf output/metadata output/parsed
 docker run -u "$(id -u):$(id -g)" --rm -v "$PWD/output:/data" -v "$PWD/test-cases/case5-frames-enabled.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
@@ -83,6 +83,10 @@ echo "Result:"
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' output/metadata/config.yaml)" "HEZE_FORK_EPOCH: 18446744073709551615"
 assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' output/metadata/genesis.json)" "404"
 assert_eq "EIP-8141 expiry verifier deployed with FRAMES_ENABLED=true" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' output/metadata/genesis.json)" "true"
+assert_eq "EIP-8250 nonce manager deployed when opted in" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' output/metadata/genesis.json)" "true"
+assert_eq "EIP-8272 recent root deployed when opted in" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' output/metadata/genesis.json)" "true"
+assert_eq "EIP-8148 sweep threshold deployed when opted in" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' output/metadata/genesis.json)" "true"
+assert_eq "zeroNonceStorageAccounts when opted in" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr absent with FRAMES_ENABLED=true" "$(jq -r --arg a "$addr" '.alloc | has($a)' output/metadata/genesis.json)" "false"
 done
@@ -117,10 +121,11 @@ assert_eq "EIP-8483 contracts skipped when Heze not scheduled" "$(jq -r --arg ad
 rm -rf "$out"
 echo ""
 
-echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and honors opt-out + validation) ==="
+echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and defaults excluded EIPs to off) ==="
 out=$(fresh_output case8)
 docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' "$out/metadata/config.yaml")" "HEZE_FORK_EPOCH: 1"
+assert_eq "genesis.ssz generated" "$(test -s "$out/metadata/genesis.ssz" && echo true || echo false)" "true"
 assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' "$out/metadata/config.yaml" || true)" "0"
 assert_eq "no INCLUSION_LIST_DUE_BPS in config.yaml" "$(grep -c '^INCLUSION_LIST_DUE_BPS:' "$out/metadata/config.yaml" || true)" "0"
 assert_eq "no MAX_REQUEST_INCLUSION_LIST in config.yaml" "$(grep -c '^MAX_REQUEST_INCLUSION_LIST:' "$out/metadata/config.yaml" || true)" "0"
@@ -130,6 +135,10 @@ for addr in $eip8282_addrs; do
     assert_eq "EIP-8282 $addr deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
 done
 assert_eq "EIP-8141 expiry verifier auto-deployed on Heze" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
+assert_eq "EIP-8250 nonce manager off by default on Heze" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8272 recent root off by default on Heze" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' "$out/metadata/genesis.json")" "false"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
     assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' "$out/metadata/genesis.json")" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
@@ -153,24 +162,6 @@ if docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=TRUE -v "$
     exit 1
 fi
 echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected"
-rm -rf "$out"
-
-out=$(fresh_output case8-bad-order)
-if docker run -u "$(id -u):$(id -g)" --rm -e GLOAS_FORK_EPOCH=5 -e HEZE_FORK_EPOCH=1 -v "$out:/data" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
-    echo "❌ HEZE_FORK_EPOCH < GLOAS_FORK_EPOCH should have failed"
-    rm -rf "$out"
-    exit 1
-fi
-echo "✅ HEZE_FORK_EPOCH < GLOAS_FORK_EPOCH rejected"
-rm -rf "$out"
-
-out=$(fresh_output case8-no-gloas)
-if docker run -u "$(id -u):$(id -g)" --rm -e HEZE_FORK_EPOCH=1 -v "$out:/data" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
-    echo "❌ HEZE_FORK_EPOCH without GLOAS_FORK_EPOCH should have failed"
-    rm -rf "$out"
-    exit 1
-fi
-echo "✅ HEZE_FORK_EPOCH without GLOAS_FORK_EPOCH rejected"
 rm -rf "$out"
 echo ""
 

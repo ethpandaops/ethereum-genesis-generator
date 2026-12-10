@@ -375,7 +375,8 @@ genesis_add_system_contract() {
 system_contracts_enabled() {
     local var=$1
     local label=$2
-    local val="${!var:-true}"
+    local default=${3:-true}
+    local val="${!var:-$default}"
     case "$val" in
         true)
             return 0
@@ -480,6 +481,21 @@ genesis_add_system_contracts() {
     if [ ! "$HEZE_FORK_EPOCH" == "18446744073709551615" ]; then
         if system_contracts_enabled DEPLOY_EIP8141_CONTRACTS EIP-8141; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8141_expiry_verifier "EIP-8141 expiry verifier"
+        fi
+        if system_contracts_enabled DEPLOY_EIP8250_CONTRACTS EIP-8250 false; then
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8250_nonce_manager "EIP-8250 nonce manager"
+        fi
+        if system_contracts_enabled DEPLOY_EIP8272_CONTRACTS EIP-8272 false; then
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8272_recent_root "EIP-8272 recent root contract"
+        fi
+        if system_contracts_enabled DEPLOY_EIP8148_CONTRACTS EIP-8148 false; then
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8148_sweep_threshold "EIP-8148 sweep threshold contract"
+        fi
+        if system_contracts_enabled DEPLOY_EIP8253_PRESTATE EIP-8253 false; then
+            echo -e "  EIP-8253 prestate:\t$(jq length /apps/el-gen/eip8253-prestate.json) accounts"
+            jq -c '.' /apps/el-gen/eip8253-prestate.json >> $tmp_dir/allocations.json
+            # EIP-8253 takes the accounts to bump from chain config
+            genesis_add_json $tmp_dir/genesis.json '.config.zeroNonceStorageAccounts = '"$(jq -c 'keys_unsorted' /apps/el-gen/eip8253-prestate.json)"
         fi
         if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
             if [ "${FRAMES_ENABLED:-false}" == "true" ]; then
