@@ -48,6 +48,11 @@ EXCLUDED_FIELDS = {
     "EIP8198_FORK_EPOCH",
     "SLOT_DURATION_MS_EIP8198",
     "MIN_BLOB_DATA_RETENTION_MS",
+    # EIP-7805 (FOCIL) - dropped from Heze, still present in upstream consensus-specs
+    "INCLUSION_LIST_DUE_BPS",
+    "MAX_REQUEST_INCLUSION_LIST",
+    "MIN_SLOTS_FOR_INCLUSION_LISTS_REQUESTS",
+    "MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST",
     # Deposit contract - testnet-configurable
     "DEPOSIT_CHAIN_ID",
     "DEPOSIT_NETWORK_ID",

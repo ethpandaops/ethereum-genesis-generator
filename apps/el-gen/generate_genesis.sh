@@ -374,11 +374,22 @@ genesis_add_system_contract() {
 
 system_contracts_enabled() {
     local var=$1
-    if [ "${!var:-true}" == "true" ]; then
-        return 0
-    fi
-    echo -e "  skipping $2 contracts ($var=${!var})"
-    return 1
+    local label=$2
+    local default=${3:-true}
+    local val="${!var:-$default}"
+    case "$val" in
+        true)
+            return 0
+            ;;
+        false)
+            echo -e "  skipping $label contracts ($var=$val)"
+            return 1
+            ;;
+        *)
+            echo "ERROR: $var must be 'true' or 'false', got '$val'" >&2
+            exit 1
+            ;;
+    esac
 }
 
 # Deploys system contracts required by various EIPs
@@ -471,26 +482,29 @@ genesis_add_system_contracts() {
         if system_contracts_enabled DEPLOY_EIP8141_CONTRACTS EIP-8141; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8141_expiry_verifier "EIP-8141 expiry verifier"
         fi
-        if system_contracts_enabled DEPLOY_EIP8250_CONTRACTS EIP-8250; then
+        if system_contracts_enabled DEPLOY_EIP8250_CONTRACTS EIP-8250 false; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8250_nonce_manager "EIP-8250 nonce manager"
         fi
-        if system_contracts_enabled DEPLOY_EIP8272_CONTRACTS EIP-8272; then
+        if system_contracts_enabled DEPLOY_EIP8272_CONTRACTS EIP-8272 false; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8272_recent_root "EIP-8272 recent root contract"
         fi
-        if system_contracts_enabled DEPLOY_EIP8148_CONTRACTS EIP-8148; then
+        if system_contracts_enabled DEPLOY_EIP8148_CONTRACTS EIP-8148 false; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8148_sweep_threshold "EIP-8148 sweep threshold contract"
         fi
-        if system_contracts_enabled DEPLOY_EIP8253_PRESTATE EIP-8253; then
+        if system_contracts_enabled DEPLOY_EIP8253_PRESTATE EIP-8253 false; then
             echo -e "  EIP-8253 prestate:\t$(jq length /apps/el-gen/eip8253-prestate.json) accounts"
             jq -c '.' /apps/el-gen/eip8253-prestate.json >> $tmp_dir/allocations.json
             # EIP-8253 takes the accounts to bump from chain config
             genesis_add_json $tmp_dir/genesis.json '.config.zeroNonceStorageAccounts = '"$(jq -c 'keys_unsorted' /apps/el-gen/eip8253-prestate.json)"
         fi
-    fi
-
-    if [ "$DEPLOY_EIP8483_CONTRACTS" == "true" ]; then
-        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
-        genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+        if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
+            if [ "${FRAMES_ENABLED:-false}" == "true" ]; then
+                echo -e "  skipping EIP-8483 contracts (FRAMES_ENABLED=true disables CL Heze)"
+            else
+                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
+                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+            fi
+        fi
     fi
 }
 
@@ -694,7 +708,7 @@ genesis_add_gloas() {
 }
 
 # Adds Bogota (Heze) fork properties to genesis files
-# Enabled EIPs: 7805, 8141
+# Enabled EIPs: 7851, 8141, 8151, 8483
 # Args:
 #   $1: Temporary directory containing genesis files
 genesis_add_heze() {
