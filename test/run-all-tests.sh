@@ -141,7 +141,7 @@ assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | h
 assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' "$out/metadata/genesis.json")" "false"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
-    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' "$out/metadata/genesis.json")" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
+    assert_eq "EIP-8483 $addr has no initial storage" "$(jq -r --arg a "$addr" '.alloc[$a] | has("storage")' "$out/metadata/genesis.json")" "false"
 done
 rm -rf "$out"
 
