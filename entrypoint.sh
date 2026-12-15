@@ -186,6 +186,18 @@ gen_cl_config(){
           genesis_args+=(--shuffle-validators)
         fi
 
+        if [ -n "$VALIDATOR_BALANCE_TIERS" ]; then
+          genesis_args+=(--balance-tiers "$VALIDATOR_BALANCE_TIERS")
+        fi
+
+        if [ -n "$VALIDATOR_BALANCE_TIER_CHUNK" ]; then
+          genesis_args+=(--balance-tier-chunk "$VALIDATOR_BALANCE_TIER_CHUNK")
+        fi
+
+        if [ -n "$VALIDATOR_BALANCE_SEED" ]; then
+          genesis_args+=(--balance-seed "$VALIDATOR_BALANCE_SEED")
+        fi
+
         if [ -n "$XMSS_PUBKEY_URL" ]; then
           genesis_args+=(--xmss-pubkey-url "$XMSS_PUBKEY_URL")
         fi
