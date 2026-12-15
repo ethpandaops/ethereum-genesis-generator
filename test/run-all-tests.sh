@@ -38,7 +38,7 @@ mkdir -p output
 eip8282_addrs=$(sed -n 's/^eip8282_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
 assert_eq "EIP-8282 address count" "$(wc -w <<<"$eip8282_addrs" | tr -d ' ')" "2"
 eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
-assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "3"
+assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
 
 echo "=== Test Case 1: Osaka only ==="
 echo "Expected: no osaka entry in blobSchedule (cancun and prague only)"
@@ -141,7 +141,7 @@ assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | h
 assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' "$out/metadata/genesis.json")" "false"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
-    assert_eq "EIP-8483 $addr has no initial storage" "$(jq -r --arg a "$addr" '.alloc[$a] | has("storage")' "$out/metadata/genesis.json")" "false"
+    assert_eq "EIP-8483 $addr slot 0" "$(jq -r --arg a "$addr" '.alloc[$a].storage["0x0000000000000000000000000000000000000000000000000000000000000000"]' "$out/metadata/genesis.json")" "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe"
 done
 rm -rf "$out"
 

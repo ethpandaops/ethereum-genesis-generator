@@ -503,7 +503,6 @@ genesis_add_system_contracts() {
             else
                 genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
                 genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
-                genesis_add_system_contract "$tmp_dir" "$system_contracts" eip8483_leanxmss_verifier "EIP-8483 leanXMSS verifier"
             fi
         fi
     fi
