@@ -51,6 +51,20 @@ Chain-agnostic contracts that live at the same address on (nearly) every EVM cha
 
 The set is data-driven from [`apps/el-gen/well-known-contracts.yaml`](apps/el-gen/well-known-contracts.yaml) — add a contract by appending an entry there, no code change needed. Toggle the feature with `PRELOAD_WELL_KNOWN_CONTRACTS` (default `true`). An `ADDITIONAL_PRELOADED_CONTRACTS` entry for the same address still overrides the default.
 
+### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
+
+Setting `PQ_FORK_EPOCH=0` (with Gloas and Heze at genesis too, since `pq` builds on Heze) builds the genesis state of the consensus-specs `pq` feature fork as the `pq-orbit` branch has it: validators and builders are identified by leanXMSS public keys, validators carry a VRF root, and there are no sync committees. The `PQ` values below are written to the CL config only when `PQ_FORK_EPOCH` is set; their defaults are those of the consensus-specs `pq-orbit` mainnet config.
+
+Variable | Description
+--- | ---
+`PQ_FORK_EPOCH` | Set to `0` to start the network on the `pq` fork. Default: disabled.
+`PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
+`UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | Default: `16384`.
+`CORE_SIZE` | Validators in the core of the attesting set. Default: `7168`.
+`ORBIT_SIZE` | Validators in the orbit of the attesting set. Default: `1024`.
+`ATTESTATION_SUBNET_COUNT_PQ` | Default: `1`.
+`SUBNETS_PER_NODE_PQ` | Default: `1`.
+
 ### Shadow Fork
 If shadow fork from file is the preferred option, then please ensure the latest block `json` response is collected along with
 transactions. This can be done with the below call for example:
