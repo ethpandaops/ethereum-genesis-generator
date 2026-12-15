@@ -64,6 +64,13 @@ Variable | Description
 `ORBIT_SIZE` | Validators in the orbit of the attesting set. Default: `1024`.
 `ATTESTATION_SUBNET_COUNT_PQ` | Default: `1`.
 `SUBNETS_PER_NODE_PQ` | Default: `1`.
+`XMSS_LEAVES` | Leaves the leanXMSS keys of the network are built over, `first:last` (both included) or `full`. A key over another range is another key, so this is a network parameter like `CHAIN_ID`. Needed to derive keys that are not precomputed. Default: empty, the ranges of the precomputed key files.
+`VRF_SLOTS` | Slots the VRF keys of the validators are built over, `first:last` or `full`, as for `XMSS_LEAVES`. Default: empty.
+`XMSS_PUBKEY_URL` | Base URL holding the key files of [`eth2-val-tools pq-keys`](https://github.com/ethpandaops/eth2-val-tools): `<mnemonic fingerprint>-<chain id>-<validator\|builder>.bin`, 80 bytes per key index (the 40-byte leanXMSS public key, then the 40-byte VRF root, zero for builders), and the `.json` file of the same name with the ranges of the keys. Only the needed range is fetched; missing keys are derived.
+`XMSS_PUBKEY_CACHE` | Directory with the same file layout, read before the URL and updated with newly fetched or derived keys.
+`CL_ADDITIONAL_VALIDATORS` | Keys are derived for mnemonic validators only. Each line of this file must carry its own keys in two extra columns, `<pubkey>:<withdrawal credentials>:[<balance>]:<xmss pubkey>:<vrf root>`; generation fails for a validator without them.
+
+Keys of mnemonic validators and builders are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) (account seed at `m/5326/3600/<CHAIN_ID>/<role>/<index>`, the secret of an [ERC-8519](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md) keystore) as leanVM `0.24.0-beta.1` keys, so they depend on `CHAIN_ID`, `XMSS_LEAVES` and `VRF_SLOTS`. Deriving them is slow for large ranges and validator sets: precompute them with `eth2-val-tools pq-keys` and point `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` at the output.
 
 ### Shadow Fork
 If shadow fork from file is the preferred option, then please ensure the latest block `json` response is collected along with
