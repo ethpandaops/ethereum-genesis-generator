@@ -165,6 +165,29 @@ echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected"
 rm -rf "$out"
 echo ""
 
+echo "=== Test Case 9: pq fork (consensus-specs pq-orbit) at genesis ==="
+echo "Expected: PQ config values, genesis validators keyed by 40-byte leanXMSS public keys with 40-byte VRF roots"
+out=$(fresh_output case9)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case9-pq-orbit-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+assert_eq "PQ_FORK_VERSION" "$(grep '^PQ_FORK_VERSION:' "$out/metadata/config.yaml")" "PQ_FORK_VERSION: 0xef000000"
+assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' "$out/metadata/config.yaml")" "PQ_FORK_EPOCH: 0"
+assert_eq "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$(grep '^UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY:' "$out/metadata/config.yaml")" "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: 16384"
+assert_eq "CORE_SIZE" "$(grep '^CORE_SIZE:' "$out/metadata/config.yaml")" "CORE_SIZE: 7168"
+assert_eq "ORBIT_SIZE" "$(grep '^ORBIT_SIZE:' "$out/metadata/config.yaml")" "ORBIT_SIZE: 1024"
+assert_eq "ATTESTATION_SUBNET_COUNT_PQ" "$(grep '^ATTESTATION_SUBNET_COUNT_PQ:' "$out/metadata/config.yaml")" "ATTESTATION_SUBNET_COUNT_PQ: 1"
+assert_eq "SUBNETS_PER_NODE_PQ" "$(grep '^SUBNETS_PER_NODE_PQ:' "$out/metadata/config.yaml")" "SUBNETS_PER_NODE_PQ: 1"
+assert_eq "current fork version" "$(jq -r '.fork.current_version' "$out/parsed/parsedConsensusGenesis.json")" "0xef000000"
+assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsensusGenesis.json")" "4"
+assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
+assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
+assert_eq "sync committee" "$(jq -r 'has("current_sync_committee")' "$out/parsed/parsedConsensusGenesis.json")" "false"
+for addr in $eip8483_addrs; do
+    assert_eq "EIP-8483 $addr deployed" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
+done
+rm -rf "$out"
+echo ""
+
 echo "================================"
 echo "✅ All tests complete!"
 echo "================================"

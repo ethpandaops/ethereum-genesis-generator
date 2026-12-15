@@ -198,6 +198,22 @@ gen_cl_config(){
           genesis_args+=(--balance-seed "$VALIDATOR_BALANCE_SEED")
         fi
 
+        if [ -n "$XMSS_PUBKEY_URL" ]; then
+          genesis_args+=(--xmss-pubkey-url "$XMSS_PUBKEY_URL")
+        fi
+
+        if [ -n "$XMSS_PUBKEY_CACHE" ]; then
+          genesis_args+=(--xmss-pubkey-cache "$XMSS_PUBKEY_CACHE")
+        fi
+
+        if [ -n "$XMSS_LEAVES" ]; then
+          genesis_args+=(--xmss-leaves "$XMSS_LEAVES")
+        fi
+
+        if [ -n "$VRF_SLOTS" ]; then
+          genesis_args+=(--vrf-slots "$VRF_SLOTS")
+        fi
+
         /usr/local/bin/eth-genesis-state-generator "${genesis_args[@]}"
         echo "Genesis args: ${genesis_args[@]}"
         echo "Genesis block number: $(jq -r '.latest_execution_payload_header.block_number' /data/parsed/parsedConsensusGenesis.json)"
