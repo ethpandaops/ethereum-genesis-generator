@@ -134,7 +134,7 @@ eip8148_sweep_threshold: {
 }
 
 # EIP-8483: Validator PQ registration requests.
-eip8483_validator_registration_address: "0x00009057c3716D5DE8F80c9222b4a07950008483"
+eip8483_validator_registration_address: "0x0000A087e18201ADFAb5f03b33Cb571F7E158344"
 eip8483_validator_registration: {
     "balance": "0",
     "nonce": "1",
@@ -142,7 +142,7 @@ eip8483_validator_registration: {
 }
 
 # EIP-8483: Builder PQ registration requests.
-eip8483_builder_registration_address: "0x0000dC6522e0ee0a3De46BCc39423FD2eB0B8483"
+eip8483_builder_registration_address: "0x00001d225e8c1148b8f9C412a514727f9808ee20"
 eip8483_builder_registration: {
     "balance": "0",
     "nonce": "1",
