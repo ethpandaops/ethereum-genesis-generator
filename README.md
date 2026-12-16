@@ -80,7 +80,7 @@ Variable | Description
 `XMSS_PUBKEY_CACHE` | Directory with the same file layout, read before the URL and updated with newly fetched or derived keys.
 `CL_ADDITIONAL_VALIDATORS` | Keys are derived for mnemonic validators only. Each line of this file must carry its own keys in two extra columns, `<pubkey>:<withdrawal credentials>:[<balance>]:<xmss pubkey>:<vrf root>`; generation fails for a validator without them.
 
-Keys of mnemonic validators and builders are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) (account seed at `m/5326/3600/<CHAIN_ID>/<role>/<index>`, the secret of an [ERC-8519](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md) keystore) as leanVM `0.24.0-beta.1` keys, so they depend on `CHAIN_ID`, `XMSS_LEAVES` and `VRF_SLOTS`. Deriving them is slow for large ranges and validator sets: precompute them with `eth2-val-tools pq-keys` and point `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` at the output.
+Keys of mnemonic validators and builders are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) (account seed at `m/5326/3600/<CHAIN_ID>/<role>/<index>`, the secret of an [ERC-8519](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md) keystore) as leanVM `0.24.0` keys, so they depend on `CHAIN_ID`, `XMSS_LEAVES` and `VRF_SLOTS`. Deriving them is slow for large ranges and validator sets: precompute them with `eth2-val-tools pq-keys` and point `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` at the output.
 
 ### Shadow Fork
 If shadow fork from file is the preferred option, then please ensure the latest block `json` response is collected along with
