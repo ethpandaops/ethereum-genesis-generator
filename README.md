@@ -45,6 +45,16 @@ Type | Name | Description
 `0x02` | Compounding | Like `0x01` but enables reward compounding. Effective balance can grow up to `MAX_EFFECTIVE_BALANCE_ELECTRA` (2048 ETH). Requires Electra or later.
 `0xB0` | Builder | Identifies a builder validator (EIP-7732 ePBS). Same address structure as `0x01`/`0x02`. Builders participate in the decentralized block auction mechanism. Requires EIP-7732 or later.
 
+### Validator balance tiers
+
+By default every genesis validator gets `VALIDATOR_BALANCE`. Setting `VALIDATOR_BALANCE_TIERS` spreads the balances instead.
+
+Variable | Description
+-------- | -----------
+`VALIDATOR_BALANCE_TIERS` | Genesis balances drawn per tier, `<min>-<max>[:<weight>],...` in ETH, e.g. `1000-2000:1,32-100:2`: validators are taken in mnemonic order in chunks of `VALIDATOR_BALANCE_TIER_CHUNK`, chunks are dealt to the tiers by weight, and each validator gets a random whole multiple of `EFFECTIVE_BALANCE_INCREMENT` in its tier. Balances given in `CL_ADDITIONAL_VALIDATORS` are kept; a tier above the max effective balance of the validator's credentials is refused, so tiers above 32 ETH need `WITHDRAWAL_TYPE=0x02`. Default: empty, `VALIDATOR_BALANCE` for all.
+`VALIDATOR_BALANCE_TIER_CHUNK` | Chunk size of `VALIDATOR_BALANCE_TIERS`. Default: empty (25).
+`VALIDATOR_BALANCE_SEED` | Seed of the tier balances. Default: empty, derived from `GENESIS_FORK_VERSION`.
+
 ### Well-known contracts
 
 Chain-agnostic contracts that live at the same address on (nearly) every EVM chain — such as the deterministic deployment / CREATE2 proxy (`0x4e59…956C`) — are predeployed into genesis automatically. They are inert until called, so downstream tooling (and any CREATE2 address derived from them) works out of the box on a fresh devnet, without relying on a keyless bootstrap transaction.
