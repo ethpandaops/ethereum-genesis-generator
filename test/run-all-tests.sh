@@ -38,7 +38,7 @@ mkdir -p output
 eip8282_addrs=$(sed -n 's/^eip8282_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
 assert_eq "EIP-8282 address count" "$(wc -w <<<"$eip8282_addrs" | tr -d ' ')" "2"
 eip8483_addrs=$(sed -n 's/^eip8483_.*_address: "\(.*\)"/\1/p' "$PWD/../apps/el-gen/system-contracts.yaml")
-assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "2"
+assert_eq "EIP-8483 address count" "$(wc -w <<<"$eip8483_addrs" | tr -d ' ')" "3"
 
 echo "=== Test Case 1: Osaka only ==="
 echo "Expected: no osaka entry in blobSchedule (cancun and prague only)"
