@@ -178,7 +178,7 @@ assert_eq "ORBIT_SIZE" "$(grep '^ORBIT_SIZE:' "$out/metadata/config.yaml")" "ORB
 assert_eq "ATTESTATION_SUBNET_COUNT_PQ" "$(grep '^ATTESTATION_SUBNET_COUNT_PQ:' "$out/metadata/config.yaml")" "ATTESTATION_SUBNET_COUNT_PQ: 1"
 assert_eq "SUBNETS_PER_NODE_PQ" "$(grep '^SUBNETS_PER_NODE_PQ:' "$out/metadata/config.yaml")" "SUBNETS_PER_NODE_PQ: 1"
 assert_eq "current fork version" "$(jq -r '.fork.current_version' "$out/parsed/parsedConsensusGenesis.json")" "0xef000000"
-assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsensusGenesis.json")" "4"
+assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsensusGenesis.json")" "8"
 assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "sync committee" "$(jq -r 'has("current_sync_committee")' "$out/parsed/parsedConsensusGenesis.json")" "false"
