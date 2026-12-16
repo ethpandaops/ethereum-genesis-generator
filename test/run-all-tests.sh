@@ -182,6 +182,7 @@ assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsen
 assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "sync committee" "$(jq -r 'has("current_sync_committee")' "$out/parsed/parsedConsensusGenesis.json")" "false"
+assert_eq "EL genesis hash" "$(cat "$out/metadata/deposit_contract_block_hash.txt")" "$(jq -r '.latest_block_hash' "$out/parsed/parsedConsensusGenesis.json")"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr deployed" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
 done
