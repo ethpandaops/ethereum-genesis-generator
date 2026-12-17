@@ -53,12 +53,14 @@ The set is data-driven from [`apps/el-gen/well-known-contracts.yaml`](apps/el-ge
 
 ### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
 
-Setting `PQ_FORK_EPOCH=0` (with Gloas and Heze at genesis too, since `pq` builds on Heze) builds the genesis state of the consensus-specs `pq` feature fork as the `pq-orbit` branch has it: validators and builders are identified by leanXMSS public keys, validators carry a VRF root, and there are no sync committees. The `PQ` values below are written to the CL config only when `PQ_FORK_EPOCH` is set; their defaults are those of the consensus-specs `pq-orbit` mainnet config.
+Setting `PQ_FORK_EPOCH=0` (with Gloas and Heze at genesis too, since `pq` builds on Izar and Izar on Heze) builds the genesis state of the consensus-specs `pq` feature fork as the `pq-orbit` branch has it (commit `9fbec5e4`): validators and builders are identified by leanXMSS public keys, validators carry a VRF root and Izar's record (an execution address and a `max_effective_balance` from the sweep threshold in their withdrawal credentials, 8,192 ETH for an ordinary credential), and there are no sync committees. The `Izar` and `PQ` values below are written to the CL config only when `PQ_FORK_EPOCH` is set; their defaults are those of the consensus-specs `pq-orbit` mainnet config.
 
 Variable | Description
 --- | ---
 `PQ_FORK_EPOCH` | Set to `0` to start the network on the `pq` fork. Default: disabled.
 `PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
+`IZAR_FORK_VERSION` | Fork version of Izar, the previous fork version of a `pq` genesis state. Default: `0xa0000000`.
+`IZAR_FORK_EPOCH` | Izar's activation epoch. Default: empty, `PQ_FORK_EPOCH`.
 `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | Default: `16384`.
 `CORE_SIZE` | Validators in the core of the attesting set. Default: `7168`.
 `ORBIT_SIZE` | Validators in the orbit of the attesting set. Default: `1024`.

@@ -137,6 +137,9 @@ gen_cl_config(){
         fi
         HEZE_FORK_EPOCH="$cl_heze_fork_epoch" envsubst < $tmp_dir/config_temp.yaml > /data/metadata/config.yaml
         if [ "$PQ_FORK_EPOCH" != "18446744073709551615" ]; then
+            # pq builds on izar (consensus-specs pq-orbit): the genesis state and the
+            # upgrade name IZAR_FORK_VERSION as the previous fork version.
+            printf '\n# Izar\nIZAR_FORK_VERSION: %s\nIZAR_FORK_EPOCH: %s\n' "$IZAR_FORK_VERSION" "${IZAR_FORK_EPOCH:-$PQ_FORK_EPOCH}" >> /data/metadata/config.yaml
             printf '\n# PQ\nPQ_FORK_VERSION: %s\nPQ_FORK_EPOCH: %s\nUNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: %s\nCORE_SIZE: %s\nORBIT_SIZE: %s\nATTESTATION_SUBNET_COUNT_PQ: %s\nSUBNETS_PER_NODE_PQ: %s\n' "$PQ_FORK_VERSION" "$PQ_FORK_EPOCH" "$UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$CORE_SIZE" "$ORBIT_SIZE" "$ATTESTATION_SUBNET_COUNT_PQ" "$SUBNETS_PER_NODE_PQ" >> /data/metadata/config.yaml
         fi
 
