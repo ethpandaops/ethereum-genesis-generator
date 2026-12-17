@@ -201,6 +201,10 @@ gen_cl_config(){
           genesis_args+=(--balance-seed "$VALIDATOR_BALANCE_SEED")
         fi
 
+        if [ "$SEED_PQ_REGISTRATIONS" = "true" ]; then
+          genesis_args+=(--seed-pq-registrations)
+        fi
+
         if [ -n "$XMSS_PUBKEY_URL" ]; then
           genesis_args+=(--xmss-pubkey-url "$XMSS_PUBKEY_URL")
         fi

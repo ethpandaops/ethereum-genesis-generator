@@ -61,6 +61,7 @@ Variable | Description
 `PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
 `IZAR_FORK_VERSION` | Fork version of Izar, the previous fork version of a `pq` genesis state. Default: `0xa0000000`.
 `IZAR_FORK_EPOCH` | Izar's activation epoch. Default: empty, `PQ_FORK_EPOCH`.
+`SEED_PQ_REGISTRATIONS` | With a Heze genesis and a later `PQ_FORK_EPOCH`, seed a finalized PQ registration for every validator with execution withdrawal credentials (`WITHDRAWAL_TYPE` `0x01` or `0x02`) and every builder, from the same leanXMSS keys and VRF roots a `pq` genesis would hold. The upgrade to `pq` exits every validator and builder without one. Default: `false`.
 `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | Default: `16384`.
 `CORE_SIZE` | Validators in the core of the attesting set. Default: `7168`.
 `ORBIT_SIZE` | Validators in the orbit of the attesting set. Default: `1024`.
