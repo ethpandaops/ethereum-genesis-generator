@@ -2,7 +2,7 @@ FROM golang:1.26 AS builder
 WORKDIR /work
 ARG ETH_BEACON_GENESIS_REPO=https://github.com/lambdaclass/eth-beacon-genesis.git
 ARG ETH_BEACON_GENESIS_VERSION=orb-devnet-1
-ARG ETH_BEACON_GENESIS_SHA=e9a76db5003dbf41a21a8a3c809d291d56c73738
+ARG ETH_BEACON_GENESIS_SHA=00a365c34d2053688d3b931f2b4ff9fd16bd9b62
 RUN git clone -q ${ETH_BEACON_GENESIS_REPO} eth-beacon-genesis \
     && cd eth-beacon-genesis \
     && git checkout -q ${ETH_BEACON_GENESIS_VERSION} \

@@ -182,7 +182,7 @@ assert_eq "SUBNETS_PER_NODE_PQ" "$(grep '^SUBNETS_PER_NODE_PQ:' "$out/metadata/c
 assert_eq "current fork version" "$(jq -r '.fork.current_version' "$out/parsed/parsedConsensusGenesis.json")" "0xef000000"
 assert_eq "previous fork version is izar's" "$(jq -r '.fork.previous_version' "$out/parsed/parsedConsensusGenesis.json")" "0xa0000000"
 assert_eq "izar validator records" "$(jq -r '[.validators[] | has("execution_address") and has("max_effective_balance") and (has("withdrawal_credentials") | not)] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "true"
-assert_eq "max effective balance from the credentials' out-of-range threshold" "$(jq -r '[.validators[].max_effective_balance] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "8192000000000"
+assert_eq "max effective balance of 0x02 credentials without a threshold" "$(jq -r '[.validators[].max_effective_balance] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "8192000000000"
 assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsensusGenesis.json")" "8"
 assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
