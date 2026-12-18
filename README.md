@@ -61,6 +61,27 @@ Chain-agnostic contracts that live at the same address on (nearly) every EVM cha
 
 The set is data-driven from [`apps/el-gen/well-known-contracts.yaml`](apps/el-gen/well-known-contracts.yaml) — add a contract by appending an entry there, no code change needed. Toggle the feature with `PRELOAD_WELL_KNOWN_CONTRACTS` (default `true`). An `ADDITIONAL_PRELOADED_CONTRACTS` entry for the same address still overrides the default.
 
+### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
+
+Setting `PQ_FORK_EPOCH=0` (with Gloas and Heze at genesis too, since `pq` builds on Heze) builds the genesis state of the consensus-specs `pq` feature fork as the `pq-orbit` branch has it: validators and builders are identified by leanXMSS public keys, validators carry a VRF root, and there are no sync committees. The `PQ` values below are written to the CL config only when `PQ_FORK_EPOCH` is set; their defaults are those of the consensus-specs `pq-orbit` mainnet config.
+
+Variable | Description
+--- | ---
+`PQ_FORK_EPOCH` | Set to `0` to start the network on the `pq` fork. Default: disabled.
+`PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
+`UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | Default: `16384`.
+`CORE_SIZE` | Validators in the core of the attesting set. Default: `7168`.
+`ORBIT_SIZE` | Validators in the orbit of the attesting set. Default: `1024`.
+`ATTESTATION_SUBNET_COUNT_PQ` | Default: `1`.
+`SUBNETS_PER_NODE_PQ` | Default: `1`.
+`XMSS_LEAVES` | Leaves the leanXMSS keys of the network are built over, `first:last` (both included) or `full`. A key over another range is another key, so this is a network parameter like `CHAIN_ID`. Needed to derive keys that are not precomputed. Default: empty, the ranges of the precomputed key files.
+`VRF_SLOTS` | Slots the VRF keys of the validators are built over, `first:last` or `full`, as for `XMSS_LEAVES`. Default: empty.
+`XMSS_PUBKEY_URL` | Base URL holding the key files of [`eth2-val-tools pq-keys`](https://github.com/ethpandaops/eth2-val-tools): `<mnemonic fingerprint>-<chain id>-<validator\|builder>.bin`, 80 bytes per key index (the 40-byte leanXMSS public key, then the 40-byte VRF root, zero for builders), and the `.json` file of the same name with the ranges of the keys. Only the needed range is fetched; missing keys are derived.
+`XMSS_PUBKEY_CACHE` | Directory with the same file layout, read before the URL and updated with newly fetched or derived keys.
+`CL_ADDITIONAL_VALIDATORS` | Keys are derived for mnemonic validators only. Each line of this file must carry its own keys in two extra columns, `<pubkey>:<withdrawal credentials>:[<balance>]:<xmss pubkey>:<vrf root>`; generation fails for a validator without them.
+
+Keys of mnemonic validators and builders are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) (account seed at `m/5326/3600/<CHAIN_ID>/<role>/<index>`, the secret of an [ERC-8519](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8519.md) keystore) as leanVM `0.24.0` keys, so they depend on `CHAIN_ID`, `XMSS_LEAVES` and `VRF_SLOTS`. Deriving them is slow for large ranges and validator sets: precompute them with `eth2-val-tools pq-keys` and point `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` at the output.
+
 ### Shadow Fork
 If shadow fork from file is the preferred option, then please ensure the latest block `json` response is collected along with
 transactions. This can be done with the below call for example:

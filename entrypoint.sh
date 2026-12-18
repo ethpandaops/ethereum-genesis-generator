@@ -136,6 +136,9 @@ gen_cl_config(){
             cl_heze_fork_epoch="18446744073709551615"
         fi
         HEZE_FORK_EPOCH="$cl_heze_fork_epoch" envsubst < $tmp_dir/config_temp.yaml > /data/metadata/config.yaml
+        if [ "$PQ_FORK_EPOCH" != "18446744073709551615" ]; then
+            printf '\n# PQ\nPQ_FORK_VERSION: %s\nPQ_FORK_EPOCH: %s\nUNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: %s\nCORE_SIZE: %s\nORBIT_SIZE: %s\nATTESTATION_SUBNET_COUNT_PQ: %s\nSUBNETS_PER_NODE_PQ: %s\n' "$PQ_FORK_VERSION" "$PQ_FORK_EPOCH" "$UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$CORE_SIZE" "$ORBIT_SIZE" "$ATTESTATION_SUBNET_COUNT_PQ" "$SUBNETS_PER_NODE_PQ" >> /data/metadata/config.yaml
+        fi
 
         # Envsubst mnemonics file
         if [ "$WITHDRAWAL_TYPE" == "0x00" ]; then
@@ -193,6 +196,22 @@ gen_cl_config(){
 
         if [ -n "$VALIDATOR_BALANCE_SEED" ]; then
           genesis_args+=(--balance-seed "$VALIDATOR_BALANCE_SEED")
+        fi
+
+        if [ -n "$XMSS_PUBKEY_URL" ]; then
+          genesis_args+=(--xmss-pubkey-url "$XMSS_PUBKEY_URL")
+        fi
+
+        if [ -n "$XMSS_PUBKEY_CACHE" ]; then
+          genesis_args+=(--xmss-pubkey-cache "$XMSS_PUBKEY_CACHE")
+        fi
+
+        if [ -n "$XMSS_LEAVES" ]; then
+          genesis_args+=(--xmss-leaves "$XMSS_LEAVES")
+        fi
+
+        if [ -n "$VRF_SLOTS" ]; then
+          genesis_args+=(--vrf-slots "$VRF_SLOTS")
         fi
 
         /usr/local/bin/eth-genesis-state-generator "${genesis_args[@]}"
