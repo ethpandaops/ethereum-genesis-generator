@@ -166,10 +166,12 @@ rm -rf "$out"
 echo ""
 
 echo "=== Test Case 9: pq fork (consensus-specs pq-orbit) at genesis ==="
-echo "Expected: PQ config values, genesis validators keyed by 40-byte leanXMSS public keys with 40-byte VRF roots"
+echo "Expected: Izar and PQ config values, Izar validator records keyed by 40-byte leanXMSS public keys with 40-byte VRF roots"
 out=$(fresh_output case9)
 docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case9-pq-orbit-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
+assert_eq "IZAR_FORK_VERSION" "$(grep '^IZAR_FORK_VERSION:' "$out/metadata/config.yaml")" "IZAR_FORK_VERSION: 0xa0000000"
+assert_eq "IZAR_FORK_EPOCH follows PQ_FORK_EPOCH" "$(grep '^IZAR_FORK_EPOCH:' "$out/metadata/config.yaml")" "IZAR_FORK_EPOCH: 0"
 assert_eq "PQ_FORK_VERSION" "$(grep '^PQ_FORK_VERSION:' "$out/metadata/config.yaml")" "PQ_FORK_VERSION: 0xef000000"
 assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' "$out/metadata/config.yaml")" "PQ_FORK_EPOCH: 0"
 assert_eq "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$(grep '^UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY:' "$out/metadata/config.yaml")" "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: 16384"
@@ -178,6 +180,9 @@ assert_eq "ORBIT_SIZE" "$(grep '^ORBIT_SIZE:' "$out/metadata/config.yaml")" "ORB
 assert_eq "ATTESTATION_SUBNET_COUNT_PQ" "$(grep '^ATTESTATION_SUBNET_COUNT_PQ:' "$out/metadata/config.yaml")" "ATTESTATION_SUBNET_COUNT_PQ: 1"
 assert_eq "SUBNETS_PER_NODE_PQ" "$(grep '^SUBNETS_PER_NODE_PQ:' "$out/metadata/config.yaml")" "SUBNETS_PER_NODE_PQ: 1"
 assert_eq "current fork version" "$(jq -r '.fork.current_version' "$out/parsed/parsedConsensusGenesis.json")" "0xef000000"
+assert_eq "previous fork version is izar's" "$(jq -r '.fork.previous_version' "$out/parsed/parsedConsensusGenesis.json")" "0xa0000000"
+assert_eq "izar validator records" "$(jq -r '[.validators[] | has("execution_address") and has("max_effective_balance") and (has("withdrawal_credentials") | not)] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "true"
+assert_eq "max effective balance of 0x02 credentials without a threshold" "$(jq -r '[.validators[].max_effective_balance] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "8192000000000"
 assert_eq "validators" "$(jq -r '.validators | length' "$out/parsed/parsedConsensusGenesis.json")" "8"
 assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
 assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$out/parsed/parsedConsensusGenesis.json")" "82"
@@ -186,6 +191,23 @@ assert_eq "EL genesis hash" "$(cat "$out/metadata/deposit_contract_block_hash.tx
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr deployed" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
 done
+rm -rf "$out"
+echo ""
+
+echo "=== Test Case 10: heze genesis, pq at epoch 2, seeded pq registrations ==="
+echo "Expected: a heze genesis with BLS validators, Izar and PQ scheduled at epoch 2, a slot-0 pq registration per validator"
+out=$(fresh_output case10)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case10-pq-after-heze-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+genesis="$out/parsed/parsedConsensusGenesis.json"
+assert_eq "IZAR_FORK_EPOCH follows PQ_FORK_EPOCH" "$(grep '^IZAR_FORK_EPOCH:' "$out/metadata/config.yaml")" "IZAR_FORK_EPOCH: 2"
+assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' "$out/metadata/config.yaml")" "PQ_FORK_EPOCH: 2"
+assert_eq "genesis fork is heze" "$(jq -r '.fork.current_version' "$genesis")" "$(grep '^HEZE_FORK_VERSION:' "$out/metadata/config.yaml" | cut -d' ' -f2)"
+assert_eq "BLS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$genesis")" "98"
+assert_eq "validator registrations" "$(jq -r '.validator_pq_registrations | length' "$genesis")" "8"
+assert_eq "each validator registers itself at slot 0" "$(jq -r '[.validator_pq_registrations[] | .target_index == .validator_index and .slot == "0" and .sweep_threshold == "0"] | unique | join(",")' "$genesis")" "true"
+assert_eq "pq_data size (leanXMSS key and VRF root)" "$(jq -r '[.validator_pq_registrations[].pq_data | length] | unique | join(",")' "$genesis")" "162"
+assert_eq "distinct leanXMSS keys" "$(jq -r '[.validator_pq_registrations[].pq_data[0:82]] | unique | length' "$genesis")" "8"
 rm -rf "$out"
 echo ""
 
