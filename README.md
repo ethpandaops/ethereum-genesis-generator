@@ -55,6 +55,43 @@ Variable | Description
 `VALIDATOR_BALANCE_TIER_CHUNK` | Chunk size of `VALIDATOR_BALANCE_TIERS`. Default: empty (25).
 `VALIDATOR_BALANCE_SEED` | Seed of the tier balances. Default: empty, derived from `GENESIS_FORK_VERSION`.
 
+### Izar genesis and post-quantum keys
+
+Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.0). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.24.0` keys, for `CHAIN_ID`. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
+
+Variable | Description
+--- | ---
+`IZAR_FORK_EPOCH` | Izar activation epoch. Default: disabled.
+`IZAR_FORK_VERSION` | Fork version of Izar. Default: `0xa0000000`.
+`XMSS_LEAVES` | Leaves the leanXMSS keys of the network are built over, `first:last` (both included) or `full`. A key over another range is another key, so this is a network parameter like `CHAIN_ID`. Needed to derive keys that are not precomputed. Default: empty.
+`VRF_SLOTS` | Slots the VRF keys of the validators are built over, `first:last` or `full`, as for `XMSS_LEAVES`. Default: empty.
+`XMSS_PUBKEY_URL` | Base URL of key files precomputed with [`eth2-val-tools pq-keys`](https://github.com/ethpandaops/eth2-val-tools): `<mnemonic fingerprint>-<chain id>-<validator\|builder>.bin`, 80 bytes per key index. Keys found there are not derived. Default: empty.
+`XMSS_PUBKEY_CACHE` | Directory with the same file layout, read before the URL and updated with fetched and derived keys. Default: empty.
+`SEED_PQ_REGISTRATIONS` | With a Heze genesis and a later `IZAR_FORK_EPOCH`: write a PQ registration into the genesis state for every validator with `WITHDRAWAL_TYPE` `0x01` or `0x02` and every builder, as the EIP-8483 contracts would. Without a registration the upgrade to Izar exits them. Default: `false`.
+`CL_ADDITIONAL_VALIDATORS` | Keys are derived for mnemonic validators only. Each line of this file carries its own in two extra columns, `<pubkey>:<withdrawal credentials>:[<balance>]:<xmss pubkey>:<vrf root>`.
+
+Notes for an Izar genesis:
+
+- Izar creates no validators with BLS withdrawal credentials. With the default `WITHDRAWAL_TYPE=0x00` the validators get no execution address and their balance cannot be withdrawn, so set `0x01` or `0x02`.
+- A validator's maximum effective balance is its sweep threshold (EIP-8148), 8,192 ETH unless bytes 1 and 2 of the withdrawal credentials name another: `WITHDRAWAL_TYPE=0x012000` asks for 32 ETH.
+- Deriving keys is slow for large ranges. Precompute them and use `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` for more than a few validators.
+- The execution layer genesis has no Izar fork: only the consensus config and state change.
+
+### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
+
+Setting `PQ_FORK_EPOCH` schedules the `pq` fork of the unreleased consensus-specs [`pq-orbit`](https://github.com/ethereum/consensus-specs/tree/pq-orbit) branch (EIP-8558), which builds on Izar: validators attest in a core and a rotating orbit instead of all at once. With `PQ_FORK_EPOCH=0` on top of `IZAR_FORK_EPOCH=0` the genesis state is an [Izar genesis](#izar-genesis-and-post-quantum-keys) with the attesting sets of the first two epochs. `PQ_FORK_EPOCH` needs `IZAR_FORK_EPOCH` to be set too.
+
+Variable | Description
+--- | ---
+`PQ_FORK_EPOCH` | `pq` activation epoch. Default: disabled.
+`PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
+`CORE_SIZE` | Validators in the core of the attesting set, the largest effective balances first. Default: `7168`.
+`ORBIT_SIZE` | Validators in the orbit of the attesting set, drawn from the others each epoch. Default: `1024`.
+`ATTESTATION_SUBNET_COUNT_PQ` | Default: `1`.
+`SUBNETS_PER_NODE_PQ` | Default: `1`.
+
+The attesting set of an epoch needs at least `SLOTS_PER_EPOCH` validators, and `CORE_SIZE + ORBIT_SIZE` must not exceed 16,384.
+
 ### Well-known contracts
 
 Chain-agnostic contracts that live at the same address on (nearly) every EVM chain — such as the deterministic deployment / CREATE2 proxy (`0x4e59…956C`) — are predeployed into genesis automatically. They are inert until called, so downstream tooling (and any CREATE2 address derived from them) works out of the box on a fresh devnet, without relying on a keyless bootstrap transaction.

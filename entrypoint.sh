@@ -136,6 +136,11 @@ gen_cl_config(){
             cl_heze_fork_epoch="18446744073709551615"
         fi
         HEZE_FORK_EPOCH="$cl_heze_fork_epoch" envsubst < $tmp_dir/config_temp.yaml > /data/metadata/config.yaml
+        # The pq fork (consensus-specs pq-orbit) builds on Izar.
+        if [ "$PQ_FORK_EPOCH" != "18446744073709551615" ] && [ "$IZAR_FORK_EPOCH" = "18446744073709551615" ]; then
+            echo "PQ_FORK_EPOCH is set but IZAR_FORK_EPOCH is not: the pq fork builds on Izar" >&2
+            exit 1
+        fi
 
         # Envsubst mnemonics file
         if [ "$WITHDRAWAL_TYPE" == "0x00" ]; then
@@ -195,11 +200,32 @@ gen_cl_config(){
           genesis_args+=(--balance-seed "$VALIDATOR_BALANCE_SEED")
         fi
 
+        if [ -n "$XMSS_PUBKEY_URL" ]; then
+          genesis_args+=(--xmss-pubkey-url "$XMSS_PUBKEY_URL")
+        fi
+
+        if [ -n "$XMSS_PUBKEY_CACHE" ]; then
+          genesis_args+=(--xmss-pubkey-cache "$XMSS_PUBKEY_CACHE")
+        fi
+
+        if [ -n "$XMSS_LEAVES" ]; then
+          genesis_args+=(--xmss-leaves "$XMSS_LEAVES")
+        fi
+
+        if [ -n "$VRF_SLOTS" ]; then
+          genesis_args+=(--vrf-slots "$VRF_SLOTS")
+        fi
+
+        if [ "$SEED_PQ_REGISTRATIONS" = "true" ]; then
+          genesis_args+=(--seed-pq-registrations)
+        fi
+
         /usr/local/bin/eth-genesis-state-generator "${genesis_args[@]}"
         echo "Genesis args: ${genesis_args[@]}"
-        echo "Genesis block number: $(jq -r '.latest_execution_payload_header.block_number' /data/parsed/parsedConsensusGenesis.json)"
-        echo "Genesis block hash: $(jq -r '.latest_execution_payload_header.block_hash' /data/parsed/parsedConsensusGenesis.json)"
-        jq -r '.eth1_data.block_hash' /data/parsed/parsedConsensusGenesis.json| tr -d '\n' > /data/metadata/deposit_contract_block_hash.txt
+        # From Gloas on the state has no execution payload header, and from Heze on no eth1_data: its latest_block_hash is the EL genesis hash.
+        echo "Genesis block number: $(jq -r '.latest_execution_payload_header.block_number // 0' /data/parsed/parsedConsensusGenesis.json)"
+        echo "Genesis block hash: $(jq -r '.latest_execution_payload_header.block_hash // .latest_block_hash' /data/parsed/parsedConsensusGenesis.json)"
+        jq -r '.eth1_data.block_hash // .latest_block_hash' /data/parsed/parsedConsensusGenesis.json| tr -d '\n' > /data/metadata/deposit_contract_block_hash.txt
         jq -r '.genesis_validators_root' /data/parsed/parsedConsensusGenesis.json | tr -d '\n' > /data/metadata/genesis_validators_root.txt
     else
         echo "cl genesis already exists. skipping generation..."
