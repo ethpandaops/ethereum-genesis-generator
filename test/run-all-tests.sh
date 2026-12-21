@@ -165,6 +165,50 @@ echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected"
 rm -rf "$out"
 echo ""
 
+echo "=== Test Case 9: Izar at genesis ==="
+echo "Expected: Izar config values, Izar validator records keyed by 40-byte leanXMSS public keys with 40-byte VRF roots"
+out=$(fresh_output case9)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case9-izar-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+genesis="$out/parsed/parsedConsensusGenesis.json"
+assert_eq "IZAR_FORK_VERSION" "$(grep '^IZAR_FORK_VERSION:' "$out/metadata/config.yaml")" "IZAR_FORK_VERSION: 0xa0000000"
+assert_eq "IZAR_FORK_EPOCH" "$(grep '^IZAR_FORK_EPOCH:' "$out/metadata/config.yaml")" "IZAR_FORK_EPOCH: 0"
+assert_eq "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$(grep '^UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY:' "$out/metadata/config.yaml")" "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: 16384"
+assert_eq "fork versions" "$(jq -r '.fork | "\(.previous_version) \(.current_version)"' "$genesis")" "0x90000000 0xa0000000"
+assert_eq "validators" "$(jq -r '.validators | length' "$genesis")" "16"
+assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$genesis")" "82"
+assert_eq "distinct leanXMSS public keys" "$(jq -r '[.validators[].pubkey] | unique | length' "$genesis")" "16"
+assert_eq "VRF root size" "$(jq -r '[.validators[].vrf_root | length] | unique | join(",")' "$genesis")" "82"
+assert_eq "izar validator records" "$(jq -r '[.validators[] | has("execution_address") and has("max_effective_balance") and (has("withdrawal_credentials") | not)] | unique | join(",")' "$genesis")" "true"
+assert_eq "max effective balance without a sweep threshold" "$(jq -r '[.validators[].max_effective_balance] | unique | join(",")' "$genesis")" "8192000000000"
+assert_eq "no sync committee" "$(jq -r 'has("current_sync_committee")' "$genesis")" "false"
+assert_eq "EL genesis hash" "$(cat "$out/metadata/deposit_contract_block_hash.txt")" "$(jq -r '.latest_block_hash' "$genesis")"
+assert_eq "EL genesis hash is a hash" "$(wc -c < "$out/metadata/deposit_contract_block_hash.txt" | tr -d ' ')" "66"
+rm -rf "$out"
+echo ""
+
+echo "=== Test Case 10: Heze genesis, Izar at epoch 2, seeded PQ registrations ==="
+echo "Expected: a Heze genesis with BLS validators and a slot 0 PQ registration per validator"
+out=$(fresh_output case10)
+docker run -u "$(id -u):$(id -g)" --rm -e SEED_PQ_REGISTRATIONS=true -v "$out:/data" -v "$PWD/test-cases/case10-heze-pq-registrations.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+genesis="$out/parsed/parsedConsensusGenesis.json"
+assert_eq "IZAR_FORK_EPOCH" "$(grep '^IZAR_FORK_EPOCH:' "$out/metadata/config.yaml")" "IZAR_FORK_EPOCH: 2"
+assert_eq "genesis fork is heze" "$(jq -r '.fork.current_version' "$genesis")" "0x90000000"
+assert_eq "BLS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$genesis")" "98"
+assert_eq "validator registrations" "$(jq -r '.validator_pq_registrations | length' "$genesis")" "16"
+assert_eq "each validator registers itself at slot 0" "$(jq -r '[.validator_pq_registrations[] | .target_index == .validator_index and .slot == "0" and .sweep_threshold == "0"] | unique | join(",")' "$genesis")" "true"
+assert_eq "pq_data size (leanXMSS public key and VRF root)" "$(jq -r '[.validator_pq_registrations[].pq_data | length] | unique | join(",")' "$genesis")" "162"
+assert_eq "distinct leanXMSS public keys" "$(jq -r '[.validator_pq_registrations[].pq_data[0:82]] | unique | length' "$genesis")" "16"
+assert_eq "EL genesis hash" "$(cat "$out/metadata/deposit_contract_block_hash.txt")" "$(jq -r '.latest_block_hash' "$genesis")"
+rm -rf "$out"
+
+out=$(fresh_output case10-no-seeding)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case10-heze-pq-registrations.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+assert_eq "no registrations without SEED_PQ_REGISTRATIONS" "$(jq -r '.validator_pq_registrations | length' "$out/parsed/parsedConsensusGenesis.json")" "0"
+rm -rf "$out"
+echo ""
+
 echo "================================"
 echo "✅ All tests complete!"
 echo "================================"
