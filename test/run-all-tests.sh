@@ -209,6 +209,42 @@ assert_eq "no registrations without SEED_PQ_REGISTRATIONS" "$(jq -r '.validator_
 rm -rf "$out"
 echo ""
 
+echo "=== Test Case 11: pq fork (consensus-specs pq-orbit) at genesis ==="
+echo "Expected: PQ config values, an Izar validator set and the attesting sets of epochs 0 and 1"
+out=$(fresh_output case11)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case11-pq-orbit-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+echo "Result:"
+genesis="$out/parsed/parsedConsensusGenesis.json"
+assert_eq "PQ_FORK_VERSION" "$(grep '^PQ_FORK_VERSION:' "$out/metadata/config.yaml")" "PQ_FORK_VERSION: 0xef000000"
+assert_eq "PQ_FORK_EPOCH" "$(grep '^PQ_FORK_EPOCH:' "$out/metadata/config.yaml")" "PQ_FORK_EPOCH: 0"
+assert_eq "CORE_SIZE" "$(grep '^CORE_SIZE:' "$out/metadata/config.yaml")" "CORE_SIZE: 16"
+assert_eq "ORBIT_SIZE" "$(grep '^ORBIT_SIZE:' "$out/metadata/config.yaml")" "ORBIT_SIZE: 8"
+assert_eq "ATTESTATION_SUBNET_COUNT_PQ" "$(grep '^ATTESTATION_SUBNET_COUNT_PQ:' "$out/metadata/config.yaml")" "ATTESTATION_SUBNET_COUNT_PQ: 1"
+assert_eq "SUBNETS_PER_NODE_PQ" "$(grep '^SUBNETS_PER_NODE_PQ:' "$out/metadata/config.yaml")" "SUBNETS_PER_NODE_PQ: 1"
+assert_eq "fork versions" "$(jq -r '.fork | "\(.previous_version) \(.current_version)"' "$genesis")" "0xa0000000 0xef000000"
+assert_eq "validators" "$(jq -r '.validators | length' "$genesis")" "32"
+assert_eq "leanXMSS public key size" "$(jq -r '[.validators[].pubkey | length] | unique | join(",")' "$genesis")" "82"
+assert_eq "attesting sets" "$(jq -r '.attesting_sets | length' "$genesis")" "3"
+assert_eq "attesting sets of epochs 0 and 1" "$(jq -r '[.attesting_sets[0:2][] | "\(.epoch):\(.core | length)+\(.orbit | length)/\(.orbit_candidate_count)"] | join(" ")' "$genesis")" "0:16+8/16 1:16+8/16"
+assert_eq "core entry balance" "$(jq -r '.core_entry_balance' "$genesis")" "0"
+assert_eq "EL genesis hash" "$(cat "$out/metadata/deposit_contract_block_hash.txt")" "$(jq -r '.latest_block_hash' "$genesis")"
+rm -rf "$out"
+
+out=$(fresh_output case11-no-izar)
+if docker run -u "$(id -u):$(id -g)" --rm -e PQ_FORK_EPOCH=0 -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1; then
+    echo "❌ PQ_FORK_EPOCH without IZAR_FORK_EPOCH should have failed"
+    rm -rf "$out"
+    exit 1
+fi
+echo "✅ PQ_FORK_EPOCH without IZAR_FORK_EPOCH rejected"
+rm -rf "$out"
+
+out=$(fresh_output case11-no-pq)
+docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case9-izar-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+assert_eq "no PQ config without PQ_FORK_EPOCH" "$(grep -c '^PQ_FORK_\|^CORE_SIZE:\|^ORBIT_SIZE:' "$out/metadata/config.yaml" || true)" "0"
+rm -rf "$out"
+echo ""
+
 echo "================================"
 echo "✅ All tests complete!"
 echo "================================"

@@ -77,6 +77,21 @@ Notes for an Izar genesis:
 - Deriving keys is slow for large ranges. Precompute them and use `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` for more than a few validators.
 - The execution layer genesis has no Izar fork: only the consensus config and state change.
 
+### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
+
+Setting `PQ_FORK_EPOCH` schedules the `pq` fork of the unreleased consensus-specs [`pq-orbit`](https://github.com/ethereum/consensus-specs/tree/pq-orbit) branch (EIP-8558), which builds on Izar: validators attest in a core and a rotating orbit instead of all at once. With `PQ_FORK_EPOCH=0` on top of `IZAR_FORK_EPOCH=0` the genesis state is an [Izar genesis](#izar-genesis-and-post-quantum-keys) with the attesting sets of the first two epochs. The values below are written to the consensus config only when `PQ_FORK_EPOCH` is set, and `IZAR_FORK_EPOCH` must then be set too.
+
+Variable | Description
+--- | ---
+`PQ_FORK_EPOCH` | `pq` activation epoch. Default: disabled.
+`PQ_FORK_VERSION` | Fork version of the `pq` fork. Default: `0xef000000`.
+`CORE_SIZE` | Validators in the core of the attesting set, the largest effective balances first. Default: `7168`.
+`ORBIT_SIZE` | Validators in the orbit of the attesting set, drawn from the others each epoch. Default: `1024`.
+`ATTESTATION_SUBNET_COUNT_PQ` | Default: `1`.
+`SUBNETS_PER_NODE_PQ` | Default: `1`.
+
+The attesting set of an epoch needs at least `SLOTS_PER_EPOCH` validators, and `CORE_SIZE + ORBIT_SIZE` must not exceed 16,384.
+
 ### Well-known contracts
 
 Chain-agnostic contracts that live at the same address on (nearly) every EVM chain — such as the deterministic deployment / CREATE2 proxy (`0x4e59…956C`) — are predeployed into genesis automatically. They are inert until called, so downstream tooling (and any CREATE2 address derived from them) works out of the box on a fresh devnet, without relying on a keyless bootstrap transaction.
