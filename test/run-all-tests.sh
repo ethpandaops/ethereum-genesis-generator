@@ -241,7 +241,10 @@ rm -rf "$out"
 
 out=$(fresh_output case11-no-pq)
 docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case9-izar-genesis.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
-assert_eq "no PQ config without PQ_FORK_EPOCH" "$(grep -c '^PQ_FORK_\|^CORE_SIZE:\|^ORBIT_SIZE:' "$out/metadata/config.yaml" || true)" "0"
+assert_eq "PQ_FORK_EPOCH disabled by default" "$(grep '^PQ_FORK_EPOCH:' "$out/metadata/config.yaml")" "PQ_FORK_EPOCH: 18446744073709551615"
+assert_eq "CORE_SIZE default" "$(grep '^CORE_SIZE:' "$out/metadata/config.yaml")" "CORE_SIZE: 7168"
+assert_eq "ORBIT_SIZE default" "$(grep '^ORBIT_SIZE:' "$out/metadata/config.yaml")" "ORBIT_SIZE: 1024"
+assert_eq "izar genesis without pq" "$(jq -r '.fork.current_version' "$out/parsed/parsedConsensusGenesis.json")" "0xa0000000"
 rm -rf "$out"
 echo ""
 

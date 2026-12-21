@@ -79,7 +79,7 @@ Notes for an Izar genesis:
 
 ### Post-quantum genesis (`pq` fork, consensus-specs `pq-orbit`)
 
-Setting `PQ_FORK_EPOCH` schedules the `pq` fork of the unreleased consensus-specs [`pq-orbit`](https://github.com/ethereum/consensus-specs/tree/pq-orbit) branch (EIP-8558), which builds on Izar: validators attest in a core and a rotating orbit instead of all at once. With `PQ_FORK_EPOCH=0` on top of `IZAR_FORK_EPOCH=0` the genesis state is an [Izar genesis](#izar-genesis-and-post-quantum-keys) with the attesting sets of the first two epochs. The values below are written to the consensus config only when `PQ_FORK_EPOCH` is set, and `IZAR_FORK_EPOCH` must then be set too.
+Setting `PQ_FORK_EPOCH` schedules the `pq` fork of the unreleased consensus-specs [`pq-orbit`](https://github.com/ethereum/consensus-specs/tree/pq-orbit) branch (EIP-8558), which builds on Izar: validators attest in a core and a rotating orbit instead of all at once. With `PQ_FORK_EPOCH=0` on top of `IZAR_FORK_EPOCH=0` the genesis state is an [Izar genesis](#izar-genesis-and-post-quantum-keys) with the attesting sets of the first two epochs. `PQ_FORK_EPOCH` needs `IZAR_FORK_EPOCH` to be set too.
 
 Variable | Description
 --- | ---

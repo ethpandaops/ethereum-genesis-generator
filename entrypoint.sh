@@ -136,15 +136,10 @@ gen_cl_config(){
             cl_heze_fork_epoch="18446744073709551615"
         fi
         HEZE_FORK_EPOCH="$cl_heze_fork_epoch" envsubst < $tmp_dir/config_temp.yaml > /data/metadata/config.yaml
-        # The pq fork (consensus-specs pq-orbit) is not part of a spec release: its
-        # config is written only for networks that schedule it.
-        if [ "$PQ_FORK_EPOCH" != "18446744073709551615" ]; then
-            if [ "$IZAR_FORK_EPOCH" = "18446744073709551615" ]; then
-                echo "PQ_FORK_EPOCH is set but IZAR_FORK_EPOCH is not: the pq fork builds on Izar" >&2
-                exit 1
-            fi
-            printf '\n# PQ\nPQ_FORK_VERSION: %s\nPQ_FORK_EPOCH: %s\n# Validators in the core of the attesting set\nCORE_SIZE: %s\n# Validators in the orbit of the attesting set\nORBIT_SIZE: %s\nATTESTATION_SUBNET_COUNT_PQ: %s\nSUBNETS_PER_NODE_PQ: %s\n' \
-                "$PQ_FORK_VERSION" "$PQ_FORK_EPOCH" "$CORE_SIZE" "$ORBIT_SIZE" "$ATTESTATION_SUBNET_COUNT_PQ" "$SUBNETS_PER_NODE_PQ" >> /data/metadata/config.yaml
+        # The pq fork (consensus-specs pq-orbit) builds on Izar.
+        if [ "$PQ_FORK_EPOCH" != "18446744073709551615" ] && [ "$IZAR_FORK_EPOCH" = "18446744073709551615" ]; then
+            echo "PQ_FORK_EPOCH is set but IZAR_FORK_EPOCH is not: the pq fork builds on Izar" >&2
+            exit 1
         fi
 
         # Envsubst mnemonics file

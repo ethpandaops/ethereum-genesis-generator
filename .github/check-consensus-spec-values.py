@@ -34,6 +34,7 @@ EXCLUDED_FIELDS = {
     "GLOAS_FORK_VERSION",
     "HEZE_FORK_VERSION",
     "IZAR_FORK_VERSION",
+    "PQ_FORK_VERSION",
     "EIP7805_FORK_VERSION",
     "EIP8198_FORK_VERSION",
     # Fork activation epochs - testnets activate all forks at epoch 0
@@ -46,6 +47,7 @@ EXCLUDED_FIELDS = {
     "GLOAS_FORK_EPOCH",
     "HEZE_FORK_EPOCH",
     "IZAR_FORK_EPOCH",
+    "PQ_FORK_EPOCH",
     "EIP7805_FORK_EPOCH",
     "EIP8198_FORK_EPOCH",
     "SLOT_DURATION_MS_EIP8198",
@@ -55,6 +57,11 @@ EXCLUDED_FIELDS = {
     "MAX_REQUEST_INCLUSION_LIST",
     "MIN_SLOTS_FOR_INCLUSION_LISTS_REQUESTS",
     "MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST",
+    # pq fork (consensus-specs pq-orbit branch) - not in upstream consensus-specs master
+    "CORE_SIZE",
+    "ORBIT_SIZE",
+    "ATTESTATION_SUBNET_COUNT_PQ",
+    "SUBNETS_PER_NODE_PQ",
     # Deposit contract - testnet-configurable
     "DEPOSIT_CHAIN_ID",
     "DEPOSIT_NETWORK_ID",
