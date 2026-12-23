@@ -1,7 +1,7 @@
 FROM golang:1.26 AS builder
 WORKDIR /work
-ARG ETH_BEACON_GENESIS_VERSION=736c908d4ac0018d937ed2eb8cc539b2f0b8c87e
-ARG ETH_BEACON_GENESIS_SHA=736c908d4ac0018d937ed2eb8cc539b2f0b8c87e
+ARG ETH_BEACON_GENESIS_VERSION=f25a66cd68252d05e686a1722152b5b5871d4b87
+ARG ETH_BEACON_GENESIS_SHA=f25a66cd68252d05e686a1722152b5b5871d4b87
 RUN git clone -q https://github.com/ethpandaops/eth-beacon-genesis.git \
     && cd eth-beacon-genesis \
     && git checkout -q ${ETH_BEACON_GENESIS_VERSION} \

@@ -57,12 +57,14 @@ Variable | Description
 
 ### Izar genesis and post-quantum keys
 
-Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.0). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.24.0` keys, for `CHAIN_ID`. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
+Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.2). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.25.0` keys, for `CHAIN_ID`. Validators attest in a core and a rotating orbit instead of all at once (EIP-8558), and the genesis state holds these attesting sets for the first two epochs. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
 
 Variable | Description
 --- | ---
 `IZAR_FORK_EPOCH` | Izar activation epoch. Default: disabled.
 `IZAR_FORK_VERSION` | Fork version of Izar. Default: `0xa0000000`.
+`CORE_SIZE` | Validators in the core of the attesting set, the largest effective balances first. Default: `7168`.
+`ORBIT_SIZE` | Validators in the orbit of the attesting set, drawn from the others each epoch. Default: `1024`.
 `XMSS_LEAVES` | Leaves the leanXMSS keys of the network are built over, `first:last` (both included) or `full`. A key over another range is another key, so this is a network parameter like `CHAIN_ID`. Needed to derive keys that are not precomputed. Default: empty.
 `VRF_SLOTS` | Slots the VRF keys of the validators are built over, `first:last` or `full`, as for `XMSS_LEAVES`. Default: empty.
 `XMSS_PUBKEY_URL` | Base URL of key files precomputed with [`eth2-val-tools pq-keys`](https://github.com/ethpandaops/eth2-val-tools): `<mnemonic fingerprint>-<chain id>-<validator\|builder>.bin`, 80 bytes per key index. Keys found there are not derived. Default: empty.
@@ -74,6 +76,7 @@ Notes for an Izar genesis:
 
 - Izar creates no validators with BLS withdrawal credentials. With the default `WITHDRAWAL_TYPE=0x00` the validators get no execution address and their balance cannot be withdrawn, so set `0x01` or `0x02`.
 - A validator's maximum effective balance is its sweep threshold (EIP-8148), 8,192 ETH unless bytes 1 and 2 of the withdrawal credentials name another: `WITHDRAWAL_TYPE=0x012000` asks for 32 ETH.
+- The attesting set of an epoch needs at least `SLOTS_PER_EPOCH` validators, and `CORE_SIZE + ORBIT_SIZE` must not exceed 16,384.
 - Deriving keys is slow for large ranges. Precompute them and use `XMSS_PUBKEY_URL` or `XMSS_PUBKEY_CACHE` for more than a few validators.
 - The execution layer genesis has no Izar fork: only the consensus config and state change.
 
