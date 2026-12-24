@@ -45,6 +45,10 @@ Type | Name | Description
 `0x02` | Compounding | Like `0x01` but enables reward compounding. Effective balance can grow up to `MAX_EFFECTIVE_BALANCE_ELECTRA` (2048 ETH). Requires Electra or later.
 `0xB0` | Builder | Identifies a builder validator (EIP-7732 ePBS). Same address structure as `0x01`/`0x02`. Builders participate in the decentralized block auction mechanism. Requires EIP-7732 or later.
 
+### Attester slashings (EIP-8560)
+
+`ATTESTER_SLASHINGS_DISABLED_EPOCH` is the first epoch in which a block with attester slashings is invalid. Its default is the value of the preset: `501248` for mainnet, never for minimal. Izar allows attester slashings again, so the value has no effect from `IZAR_FORK_EPOCH` on.
+
 ### Validator balance tiers
 
 By default every genesis validator gets `VALIDATOR_BALANCE`. Setting `VALIDATOR_BALANCE_TIERS` spreads the balances instead.
@@ -57,7 +61,7 @@ Variable | Description
 
 ### Izar genesis and post-quantum keys
 
-Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.2). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.25.0` keys, for `CHAIN_ID`. Validators attest in a core and a rotating orbit instead of all at once (EIP-8558), and the genesis state holds these attesting sets for the first two epochs. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
+Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.3). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.25.0` keys, for `CHAIN_ID`. Validators attest in a core and a rotating orbit instead of all at once (EIP-8558), and the genesis state holds these attesting sets for the first two epochs. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
 
 Variable | Description
 --- | ---

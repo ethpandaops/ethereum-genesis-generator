@@ -157,6 +157,8 @@ REORG_HEAD_WEIGHT_THRESHOLD: 20
 REORG_PARENT_WEIGHT_THRESHOLD: 160
 # `2` epochs
 REORG_MAX_EPOCHS_SINCE_FINALIZATION: 2
+# First epoch in which a block with attester slashings is invalid (EIP-8560)
+ATTESTER_SLASHINGS_DISABLED_EPOCH: $ATTESTER_SLASHINGS_DISABLED_EPOCH
 
 # Deposit contract
 # ---------------------------------------------------------------
