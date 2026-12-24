@@ -125,6 +125,7 @@ echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and defaults exclude
 out=$(fresh_output case8)
 docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' "$out/metadata/config.yaml")" "HEZE_FORK_EPOCH: 1"
+assert_eq "ATTESTER_SLASHINGS_DISABLED_EPOCH" "$(grep '^ATTESTER_SLASHINGS_DISABLED_EPOCH:' "$out/metadata/config.yaml")" "ATTESTER_SLASHINGS_DISABLED_EPOCH: 1"
 assert_eq "genesis.ssz generated" "$(test -s "$out/metadata/genesis.ssz" && echo true || echo false)" "true"
 assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' "$out/metadata/config.yaml" || true)" "0"
 assert_eq "no INCLUSION_LIST_DUE_BPS in config.yaml" "$(grep -c '^INCLUSION_LIST_DUE_BPS:' "$out/metadata/config.yaml" || true)" "0"
@@ -173,6 +174,7 @@ echo "Result:"
 genesis="$out/parsed/parsedConsensusGenesis.json"
 assert_eq "IZAR_FORK_VERSION" "$(grep '^IZAR_FORK_VERSION:' "$out/metadata/config.yaml")" "IZAR_FORK_VERSION: 0xa0000000"
 assert_eq "IZAR_FORK_EPOCH" "$(grep '^IZAR_FORK_EPOCH:' "$out/metadata/config.yaml")" "IZAR_FORK_EPOCH: 0"
+assert_eq "ATTESTER_SLASHINGS_DISABLED_EPOCH default (minimal)" "$(grep '^ATTESTER_SLASHINGS_DISABLED_EPOCH:' "$out/metadata/config.yaml")" "ATTESTER_SLASHINGS_DISABLED_EPOCH: 18446744073709551615"
 assert_eq "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY" "$(grep '^UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY:' "$out/metadata/config.yaml")" "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: 16384"
 assert_eq "fork versions" "$(jq -r '.fork | "\(.previous_version) \(.current_version)"' "$genesis")" "0x90000000 0xa0000000"
 assert_eq "validators" "$(jq -r '.validators | length' "$genesis")" "32"
