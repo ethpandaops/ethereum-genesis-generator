@@ -141,6 +141,12 @@ CONSOLIDATION_CHURN_LIMIT_QUOTIENT: $CONSOLIDATION_CHURN_LIMIT_QUOTIENT
 # 2**8 * 10**9 (= 256,000,000,000) Gwei
 MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT_GLOAS: $MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT_GLOAS
 
+# Izar
+# 7 * 2**10 (= 7,168) validators
+CORE_SIZE: $CORE_SIZE
+# 1 * 2**10 (= 1,024) validators
+ORBIT_SIZE: $ORBIT_SIZE
+
 # Fork choice
 # ---------------------------------------------------------------
 # 40%
@@ -151,6 +157,8 @@ REORG_HEAD_WEIGHT_THRESHOLD: 20
 REORG_PARENT_WEIGHT_THRESHOLD: 160
 # `2` epochs
 REORG_MAX_EPOCHS_SINCE_FINALIZATION: 2
+# First epoch in which a block with attester slashings is invalid (EIP-8560)
+ATTESTER_SLASHINGS_DISABLED_EPOCH: $ATTESTER_SLASHINGS_DISABLED_EPOCH
 
 # Deposit contract
 # ---------------------------------------------------------------
@@ -217,6 +225,12 @@ MIN_EPOCHS_FOR_DATA_COLUMN_SIDECARS_REQUESTS: $MIN_EPOCHS_FOR_DATA_COLUMN_SIDECA
 MAX_REQUEST_PAYLOADS: 128
 # 2**12 (= 4,096) gas
 MIN_TRANSACTION_GAS: 4096
+
+# Izar
+# 1 subnet
+ATTESTATION_SUBNET_COUNT_IZAR: 1
+# 1 subnet per node
+SUBNETS_PER_NODE_IZAR: 1
 
 # Blob Scheduling
 # ---------------------------------------------------------------
