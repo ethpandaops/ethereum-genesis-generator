@@ -73,30 +73,32 @@ echo "Result:"
 jq -c '.config.blobSchedule | {bpo1, bpo2, bpo3}' output/metadata/genesis.json
 echo ""
 
-echo "=== Test Case 5: FRAMES_ENABLED (Heze off on CL, bogota active on EL) ==="
+echo "=== Test Case 5: Bogota without Heze (EL-only fork) ==="
 echo "Expected: config.yaml HEZE_FORK_EPOCH: 18446744073709551615,"
-echo "          genesis.json has bogotaTime=404, EIP-8141 + opted-in EIP-8250/8272/8148/8253 deployed,"
-echo "          and EIP-8483 PQ registration contracts absent (CL stays on Gloas)"
+echo "          genesis.json has bogotaTime=404 and no hezeTime, EIP-8141 + opted-in EIP-8250/8272/8148/8253 deployed,"
+echo "          and EIP-8483 PQ registration contracts absent"
 rm -rf output/metadata output/parsed
-docker run -u "$(id -u):$(id -g)" --rm -v "$PWD/output:/data" -v "$PWD/test-cases/case5-frames-enabled.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
+docker run -u "$(id -u):$(id -g)" --rm -v "$PWD/output:/data" -v "$PWD/test-cases/case5-bogota-only.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 echo "Result:"
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' output/metadata/config.yaml)" "HEZE_FORK_EPOCH: 18446744073709551615"
+assert_eq "no BOGOTA_FORK_EPOCH in config.yaml" "$(grep -c '^BOGOTA_FORK_' output/metadata/config.yaml || true)" "0"
 assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' output/metadata/genesis.json)" "404"
-assert_eq "EIP-8141 expiry verifier deployed with FRAMES_ENABLED=true" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' output/metadata/genesis.json)" "true"
+assert_eq "no hezeTime" "$(jq -r '.config | has("hezeTime")' output/metadata/genesis.json)" "false"
+assert_eq "EIP-8141 expiry verifier deployed on Bogota" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' output/metadata/genesis.json)" "true"
 assert_eq "EIP-8250 nonce manager deployed when opted in" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' output/metadata/genesis.json)" "true"
 assert_eq "EIP-8272 recent root deployed when opted in" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' output/metadata/genesis.json)" "true"
 assert_eq "EIP-8148 sweep threshold deployed when opted in" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' output/metadata/genesis.json)" "true"
 assert_eq "zeroNonceStorageAccounts when opted in" "$(jq -r '.config.zeroNonceStorageAccounts | length' output/metadata/genesis.json)" "28"
 for addr in $eip8483_addrs; do
-    assert_eq "EIP-8483 $addr absent with FRAMES_ENABLED=true" "$(jq -r --arg a "$addr" '.alloc | has($a)' output/metadata/genesis.json)" "false"
+    assert_eq "EIP-8483 $addr absent without Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' output/metadata/genesis.json)" "false"
 done
-out=$(fresh_output case5-bad-bool)
-if docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=TRUE -v "$out:/data" -v "$PWD/test-cases/case5-frames-enabled.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
-    echo "❌ invalid DEPLOY_EIP8483_CONTRACTS=TRUE with FRAMES_ENABLED=true should have failed"
+out=$(fresh_output case5-frames-enabled)
+if docker run -u "$(id -u):$(id -g)" --rm -e FRAMES_ENABLED=true -v "$out:/data" -v "$PWD/test-cases/case5-bogota-only.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1; then
+    echo "❌ removed FRAMES_ENABLED=true should have failed"
     rm -rf "$out"
     exit 1
 fi
-echo "✅ invalid DEPLOY_EIP8483_CONTRACTS=TRUE rejected with FRAMES_ENABLED=true"
+echo "✅ removed FRAMES_ENABLED=true rejected"
 rm -rf "$out"
 echo ""
 
@@ -121,7 +123,7 @@ assert_eq "EIP-8483 contracts skipped when Heze not scheduled" "$(jq -r --arg ad
 rm -rf "$out"
 echo ""
 
-echo "=== Test Case 8: Rescoped Heze auto-deploys EIP-8483 (and defaults excluded EIPs to off) ==="
+echo "=== Test Case 8: Heze without Bogota deploys EIP-8483 only ==="
 out=$(fresh_output case8)
 docker run -u "$(id -u):$(id -g)" --rm -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master all > /dev/null 2>&1
 assert_eq "HEZE_FORK_EPOCH" "$(grep '^HEZE_FORK_EPOCH:' "$out/metadata/config.yaml")" "HEZE_FORK_EPOCH: 1"
@@ -131,15 +133,12 @@ assert_eq "no EIP8483_FORK_EPOCH in config.yaml" "$(grep -c '^EIP8483_FORK_' "$o
 assert_eq "no INCLUSION_LIST_DUE_BPS in config.yaml" "$(grep -c '^INCLUSION_LIST_DUE_BPS:' "$out/metadata/config.yaml" || true)" "0"
 assert_eq "no MAX_REQUEST_INCLUSION_LIST in config.yaml" "$(grep -c '^MAX_REQUEST_INCLUSION_LIST:' "$out/metadata/config.yaml" || true)" "0"
 assert_eq "amsterdamTime" "$(jq -r '.config.amsterdamTime' "$out/metadata/genesis.json")" "0"
-assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' "$out/metadata/genesis.json")" "212"
+assert_eq "hezeTime" "$(jq -r '.config.hezeTime' "$out/metadata/genesis.json")" "212"
+assert_eq "no bogotaTime" "$(jq -r '.config | has("bogotaTime")' "$out/metadata/genesis.json")" "false"
 for addr in $eip8282_addrs; do
     assert_eq "EIP-8282 $addr deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
 done
-assert_eq "EIP-8141 expiry verifier auto-deployed on Heze" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
-assert_eq "EIP-8250 nonce manager off by default on Heze" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' "$out/metadata/genesis.json")" "false"
-assert_eq "EIP-8272 recent root off by default on Heze" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' "$out/metadata/genesis.json")" "false"
-assert_eq "EIP-8148 sweep threshold off by default on Heze" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' "$out/metadata/genesis.json")" "false"
-assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Heze" "$(jq -r '.config | has("zeroNonceStorageAccounts")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8141 expiry verifier absent without Bogota" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "false"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr auto-deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
     assert_eq "EIP-8483 $addr has no initial storage" "$(jq -r --arg a "$addr" '.alloc[$a] | has("storage")' "$out/metadata/genesis.json")" "false"
@@ -149,10 +148,24 @@ rm -rf "$out"
 out=$(fresh_output case8-opt-out)
 docker run -u "$(id -u):$(id -g)" --rm -e DEPLOY_EIP8483_CONTRACTS=false -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
 assert_eq "amsterdamTime on opt-out" "$(jq -r '.config.amsterdamTime' "$out/metadata/genesis.json")" "0"
-assert_eq "bogotaTime on opt-out" "$(jq -r '.config.bogotaTime' "$out/metadata/genesis.json")" "212"
-assert_eq "EIP-8141 still deployed on EIP-8483 opt-out" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
+assert_eq "hezeTime on opt-out" "$(jq -r '.config.hezeTime' "$out/metadata/genesis.json")" "212"
 for addr in $eip8483_addrs; do
     assert_eq "EIP-8483 $addr skipped when DEPLOY_EIP8483_CONTRACTS=false" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "false"
+done
+rm -rf "$out"
+
+echo "--- Heze at epoch 1, Bogota at epoch 2"
+out=$(fresh_output case8-bogota)
+docker run -u "$(id -u):$(id -g)" --rm -e BOGOTA_FORK_EPOCH=2 -v "$out:/data" -v "$PWD/test-cases/case8-heze-eip8483.env:/config/values.env" ethpandaops/ethereum-genesis-generator:master el > /dev/null 2>&1
+assert_eq "hezeTime" "$(jq -r '.config.hezeTime' "$out/metadata/genesis.json")" "212"
+assert_eq "bogotaTime" "$(jq -r '.config.bogotaTime' "$out/metadata/genesis.json")" "404"
+assert_eq "EIP-8141 expiry verifier deployed on Bogota" "$(jq -r '.alloc | has("0x81413f0cF12e9b6a49B1D0439E081c577D57FfFf")' "$out/metadata/genesis.json")" "true"
+assert_eq "EIP-8250 nonce manager off by default on Bogota" "$(jq -r '.alloc | has("0x8250968C12e01A19d6F667b9B2F3b3A4d0e51cB7")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8272 recent root off by default on Bogota" "$(jq -r '.alloc | has("0x8272D9679689Ea2f307140CdF9002D27dC00Ffff")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8148 sweep threshold off by default on Bogota" "$(jq -r '.alloc | has("0x00003560fC19181eD4576a690F3e63271f008148")' "$out/metadata/genesis.json")" "false"
+assert_eq "EIP-8253 zeroNonceStorageAccounts off by default on Bogota" "$(jq -r '.config | has("zeroNonceStorageAccounts")' "$out/metadata/genesis.json")" "false"
+for addr in $eip8483_addrs; do
+    assert_eq "EIP-8483 $addr deployed on Heze" "$(jq -r --arg a "$addr" '.alloc | has($a)' "$out/metadata/genesis.json")" "true"
 done
 rm -rf "$out"
 

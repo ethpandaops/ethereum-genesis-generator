@@ -45,6 +45,17 @@ Type | Name | Description
 `0x02` | Compounding | Like `0x01` but enables reward compounding. Effective balance can grow up to `MAX_EFFECTIVE_BALANCE_ELECTRA` (2048 ETH). Requires Electra or later.
 `0xB0` | Builder | Identifies a builder validator (EIP-7732 ePBS). Same address structure as `0x01`/`0x02`. Builders participate in the decentralized block auction mechanism. Requires EIP-7732 or later.
 
+### Heze and Bogota
+
+Heze and Bogota are separate forks. Both are disabled by default, and Bogota must not come before Heze.
+
+Variable | CL config | EL genesis | System contracts
+-------- | --------- | ---------- | ----------------
+`HEZE_FORK_EPOCH` | `HEZE_FORK_EPOCH` | `hezeTime` | EIP-8483
+`BOGOTA_FORK_EPOCH` | none, Bogota is an execution layer fork | `bogotaTime` | EIP-8141, and EIP-8250, EIP-8272, EIP-8148 and EIP-8253 if enabled
+
+An execution client that only knows `bogotaTime` ignores `hezeTime`. For such a client, set both variables to the same epoch.
+
 ### Attester slashings (EIP-8560)
 
 `ATTESTER_SLASHINGS_DISABLED_EPOCH` is the first epoch in which a block with attester slashings is invalid. Its default is the value of the preset: `501248` for mainnet, never for minimal. Izar allows attester slashings again, so the value has no effect from `IZAR_FORK_EPOCH` on.

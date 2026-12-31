@@ -34,7 +34,8 @@ generate_genesis() {
     # 5 - electra / prague
     # 6 - fulu / osaka
     # 7 - gloas / amsterdam
-    # 8 - heze / bogota
+    # 8 - heze
+    # 9 - bogota (EL only)
 
     if [ "$CHAIN_ID" == "1" ]; then
         # mainnet shadowfork
@@ -70,6 +71,7 @@ generate_genesis() {
                            [ ! "$FULU_FORK_EPOCH"      == "18446744073709551615" ] && genesis_add_bpos $tmp_dir 1 $max_bpos
     [ $has_fork -lt 7 ] && [ ! "$GLOAS_FORK_EPOCH"     == "18446744073709551615" ] && genesis_add_gloas $tmp_dir
     [ $has_fork -lt 8 ] && [ ! "$HEZE_FORK_EPOCH"      == "18446744073709551615" ] && genesis_add_heze $tmp_dir
+    [ $has_fork -lt 9 ] && [ ! "$BOGOTA_FORK_EPOCH"    == "18446744073709551615" ] && genesis_add_bogota $tmp_dir
 
     if [ "$is_shadowfork" == "0" ]; then
         # Initialize allocations with precompiles
@@ -215,6 +217,8 @@ genesis_load_base_genesis() {
 
     # determinate latest active fork based on cutoff time and parent network's genesis.json
     if [ "$(cat $tmp_dir/genesis.json | jq ".config.bogotaTime and .config.bogotaTime < $shadowfork_cutoff_time")" == "true" ]; then
+        has_fork="9" # bogota
+    elif [ "$(cat $tmp_dir/genesis.json | jq ".config.hezeTime and .config.hezeTime < $shadowfork_cutoff_time")" == "true" ]; then
         has_fork="8" # heze
     elif [ "$(cat $tmp_dir/genesis.json | jq ".config.amsterdamTime and .config.amsterdamTime < $shadowfork_cutoff_time")" == "true" ]; then
         has_fork="7" # gloas
@@ -479,6 +483,14 @@ genesis_add_system_contracts() {
     fi
 
     if [ ! "$HEZE_FORK_EPOCH" == "18446744073709551615" ]; then
+        if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_leanxmss_verifier "EIP-8483 leanXMSS verifier contract"
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
+            genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
+        fi
+    fi
+
+    if [ ! "$BOGOTA_FORK_EPOCH" == "18446744073709551615" ]; then
         if system_contracts_enabled DEPLOY_EIP8141_CONTRACTS EIP-8141; then
             genesis_add_system_contract $tmp_dir "$system_contracts" eip8141_expiry_verifier "EIP-8141 expiry verifier"
         fi
@@ -496,15 +508,6 @@ genesis_add_system_contracts() {
             jq -c '.' /apps/el-gen/eip8253-prestate.json >> $tmp_dir/allocations.json
             # EIP-8253 takes the accounts to bump from chain config
             genesis_add_json $tmp_dir/genesis.json '.config.zeroNonceStorageAccounts = '"$(jq -c 'keys_unsorted' /apps/el-gen/eip8253-prestate.json)"
-        fi
-        if system_contracts_enabled DEPLOY_EIP8483_CONTRACTS EIP-8483; then
-            if [ "${FRAMES_ENABLED:-false}" == "true" ]; then
-                echo -e "  skipping EIP-8483 contracts (FRAMES_ENABLED=true disables CL Heze)"
-            else
-                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_leanxmss_verifier "EIP-8483 leanXMSS verifier contract"
-                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_validator_registration "EIP-8483 validator PQ registration contract"
-                genesis_add_system_contract $tmp_dir "$system_contracts" eip8483_builder_registration "EIP-8483 builder PQ registration contract"
-            fi
         fi
     fi
 }
@@ -708,14 +711,30 @@ genesis_add_gloas() {
     }'
 }
 
-# Adds Bogota (Heze) fork properties to genesis files
-# Enabled EIPs: 7851, 8141, 8151, 8483
+# Adds Heze fork properties to genesis files
+# Enabled EIPs: 8483
 # Args:
 #   $1: Temporary directory containing genesis files
 genesis_add_heze() {
     local tmp_dir=$1
+    echo "Adding heze genesis properties"
+    local heze_time=$(genesis_get_activation_time $HEZE_FORK_EPOCH)
+
+    # genesis.json
+    genesis_add_json $tmp_dir/genesis.json '.config += {
+        "hezeTime": '"$heze_time"'
+    }'
+}
+
+# Adds Bogota fork properties to genesis files
+# Bogota is an execution layer fork only: the CL config does not know BOGOTA_FORK_EPOCH
+# Enabled EIPs: 7851, 8141, 8151
+# Args:
+#   $1: Temporary directory containing genesis files
+genesis_add_bogota() {
+    local tmp_dir=$1
     echo "Adding bogota genesis properties"
-    local bogota_time=$(genesis_get_activation_time $HEZE_FORK_EPOCH)
+    local bogota_time=$(genesis_get_activation_time $BOGOTA_FORK_EPOCH)
 
     # genesis.json
     genesis_add_json $tmp_dir/genesis.json '.config += {
