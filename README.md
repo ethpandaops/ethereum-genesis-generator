@@ -61,7 +61,7 @@ Variable | Description
 
 ### Izar genesis and post-quantum keys
 
-Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.5). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.25.0` keys, for `CHAIN_ID`. Validators attest in a core and a rotating orbit instead of all at once (EIP-8558), and the genesis state holds these attesting sets for the first two epochs. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
+Setting `IZAR_FORK_EPOCH=0` (with Gloas and Heze at genesis too) starts the network on Izar (consensus-specs v1.7.5). Izar replaces BLS signatures with leanXMSS, so the genesis validators and builders are identified by leanXMSS public keys and each validator has a VRF root. The keys of mnemonic validators are derived with [ERC-8517](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8517.md) as [leanVM](https://github.com/leanEthereum/leanVM) `0.27.0` keys, for `CHAIN_ID`. Validators attest in a core and a rotating orbit instead of all at once (EIP-8558), and the genesis state holds these attesting sets for the first two epochs. See the [eth-beacon-genesis README](https://github.com/ethpandaops/eth-beacon-genesis#izar-genesis) for the details of the state.
 
 Variable | Description
 --- | ---
